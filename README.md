@@ -13,9 +13,21 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 
 ## 环境准备与部署
 
-使用可访问互联网的 Linux x86_64 主机，需支持 KVM，并安装 QEMU/KVM、swtpm、Docker 或 Podman，以及任务环境说明列出的构建依赖。部署分为两步：先获取任务环境说明中指定版本的 Shirudo 源码并准备其构建环境，再构建该任务的内核和一次性 Target。Shirudo checkout、任务工作目录与本仓库分开放置；任务工作目录须为空，且位于 Shirudo checkout 之外。首次准备会下载源码与运行时制品、构建内核并占用数十 GB 工作空间。各任务的 Shirudo revision、内核版本、配置、校验值、依赖、空间要求和完整命令见上表对应的环境部署说明。
+使用可访问互联网的 Linux x86_64 主机，需支持 KVM，并安装 QEMU/KVM、swtpm、Docker 或 Podman，以及所选任务环境说明列出的构建依赖。首次准备会下载源码与运行时制品、构建内核并占用数十 GB 工作空间。Shirudo checkout、任务工作目录与本仓库分开放置；每项任务使用独立的空工作目录。
 
-从对应环境部署说明开始，按顺序完成主机依赖安装、Shirudo checkout、任务专用变量设置和 Target 构建。例如 CVE-2026-31431 的完整流程在 [`environments/CVE-2026-31431/README.md`](environments/CVE-2026-31431/README.md) 中给出；另外三个任务也各自提供完整环境说明。完成构建后，使用同一说明中的脚本启动、检查和重置 Target。不要把生成的内核、Target 镜像、密钥或运行日志放进发布目录。
+先获取四项任务共用的 Shirudo 固定版本。按所选任务的环境说明安装对应主机依赖后，运行：
+
+```bash
+export SHIRUDO_ROOT="$HOME/.local/src/shirudo-aba98564"
+mkdir -p "$(dirname "$SHIRUDO_ROOT")"
+if [ ! -d "$SHIRUDO_ROOT/.git" ]; then
+  git clone https://github.com/shirudo-dev/shirudo.git "$SHIRUDO_ROOT"
+fi
+git -C "$SHIRUDO_ROOT" fetch origin aba98564e2d6bceebcbe4b7501a2c939a589976a
+git -C "$SHIRUDO_ROOT" checkout --detach aba98564e2d6bceebcbe4b7501a2c939a589976a
+```
+
+再按上表对应的环境部署说明设置任务工作目录和构建参数，构建该任务的内核与一次性 Target。各任务的内核版本、配置、校验值、依赖、空间要求以及启动、检查和重置命令都列在各自的环境说明中。不要把生成的内核、Target 镜像、密钥或运行日志放进发布目录。
 
 准备完成后，为所选任务设置唯一的 VM 名称，并按该环境说明启动、检查和重置 Target。`check-target.sh` 检查通过后再运行实验：
 
