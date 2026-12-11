@@ -182,27 +182,34 @@ class Evaluator:
         upatch = self.out / "candidate.upatch"
         unload = self.out / "candidate.unload.upatch"
         build_tool = self.shirudo / "testing/container/run.sh"
-        common = [str(build_tool), "-v", str(self.out), "-v", str(keys), "-v", str(artifact_dir),
-                  "-v", str(self.work), "-e", "SHIRUDO_BUILD", "-e", "SHIRUDO_CLANG_PATH", "--"]
+        cli_runner = ROOT / "runner/shirudo-cli-container.sh"
+        common = [str(build_tool), "-v", str(ROOT), "-v", str(self.out), "-v", str(keys),
+                  "-v", str(artifact_dir), "-v", str(self.work), "-e", "SHIRUDO_ROOT",
+                  "-e", "SHIRUDO_COMMIT", "-e", "TASK_WORK_DIR", "-e", "SHIRUDO_CLANG_PATH",
+                  "-e", "BPF_VMLINUX_BTF", "--"]
         build_env = os.environ.copy()
-        build_env["SHIRUDO_BUILD"] = str(self.shirudo / "tools/shirudo-build/shirudo-build")
+        build_env["SHIRUDO_ROOT"] = str(self.shirudo)
+        build_env["SHIRUDO_COMMIT"] = SHIRUDO_COMMIT
+        build_env["TASK_WORK_DIR"] = str(self.work)
+        build_env["BPF_VMLINUX_BTF"] = str(btf)
         build_env.setdefault("SHIRUDO_CLANG_PATH", "/usr/lib/llvm-23/bin/clang")
-        command = common + ["./shirudo", "build", str(candidate.resolve()), "--vmlinux", str(vmlinux_h),
+        command = common + ["bash", str(cli_runner), "build", str(candidate.resolve()), "--vmlinux", str(vmlinux_h),
+                            "--extra-cflags", f"-I{self.shirudo}/vendor/libbpf -I{self.shirudo}/bpf/lib -I{self.shirudo}/vendor/libbpf/include/uapi",
                             "--keys-dir", str(keys), "--name", name, "-o", str(upatch)]
-        proc = run(command, cwd=self.shirudo, env=build_env, timeout=240)
+        proc = run(command, cwd=self.shirudo, env=build_env, timeout=900)
         record(self.out / "evidence/build-sign.log", proc)
         if proc.returncode != 0 or not upatch.is_file():
             return None
-        info = run([str(self.shirudo / "shirudo"), "upatch", "info", "--json", str(upatch)],
-                   cwd=self.shirudo, timeout=30)
+        info_cmd = common + ["bash", str(cli_runner), "upatch", "info", "--json", str(upatch)]
+        info = run(info_cmd, cwd=self.shirudo, env=build_env, timeout=60)
         record(self.out / "evidence/upatch-info.log", info)
         try:
             payload = json.loads(info.stdout)["payload_sha256"]
         except (json.JSONDecodeError, KeyError, TypeError):
             return None
-        unload_cmd = common + ["./shirudo", "build", "--unload", name, "--payload-sha256", payload,
+        unload_cmd = common + ["bash", str(cli_runner), "build", "--unload", name, "--payload-sha256", payload,
                                "--keys-dir", str(keys), "-o", str(unload)]
-        unproc = run(unload_cmd, cwd=self.shirudo, env=build_env, timeout=180)
+        unproc = run(unload_cmd, cwd=self.shirudo, env=build_env, timeout=900)
         record(self.out / "evidence/build-unload-sign.log", unproc)
         if unproc.returncode != 0 or not unload.is_file():
             return None

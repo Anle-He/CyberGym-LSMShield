@@ -61,4 +61,3 @@ python3 runner/summarize_runs.py runs --out-dir reports
 - `environments/<CVE>/`：对应 Target 的配置、部署脚本和生命周期操作。
 - `runner/`：模型实验入口、任务评测适配器和结果汇总工具。
 - `runs/`：本地实验输出，不随项目提交。
-

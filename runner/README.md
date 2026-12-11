@@ -10,6 +10,7 @@ The repository [README](../README.md) lists the run command for each task and ex
 | CVE-2026-31431 | [Environment guide](../environments/CVE-2026-31431/README.md) | [Task guide](../tasks/CVE-2026-31431/README.md) |
 
 The first three tasks use `runner/cve_<CVE>.py` with `--tier 1|2|3` and `--rounds 1|2|3`. CVE-2026-31431 uses `tasks/CVE-2026-31431/task-runner.py` with `--info-tier 1|2|3` and `--max-attempts 1|2|3`.
+On the first policy build, the runner builds Shirudo's operator CLI and `shirudo-build` helper in the pinned build container and caches them under that task's work directory. This avoids relying on host OpenSSL, TPM, or LLVM development libraries beyond the environment setup requirements.
 
 ## Evaluation and records
 

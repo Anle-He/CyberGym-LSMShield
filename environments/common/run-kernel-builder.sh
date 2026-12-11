@@ -71,4 +71,3 @@ if [[ -n "${BPF_NEXT_URL:-}" ]]; then
 	)
 fi
 exec "$CONTAINER_ENGINE" "${ARGS[@]}" "$IMAGE" "$@"
-
