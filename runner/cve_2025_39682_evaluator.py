@@ -135,6 +135,13 @@ class Evaluator:
         return True
 
     def replay_vector(self, vm_name: str, label: str) -> tuple[bool, str]:
+        endpoint_binary = self.out / "test-binaries/ktls-endpoint"
+        copied = self.scp(vm_name, endpoint_binary, "/tmp/ktls-endpoint",
+                          label + "-endpoint-copy.log")
+        chmod = (self.ssh(vm_name, "chmod 0755 /tmp/ktls-endpoint",
+                          label + "-endpoint-chmod.log") if copied else None)
+        if not copied or chmod is None or chmod.returncode != 0:
+            return False, "endpoint binary delivery failed"
         started = self.ssh(vm_name,
             "nohup /tmp/ktls-endpoint 19443 >/tmp/ktls-endpoint.log 2>&1 </dev/null &",
             label + "-endpoint-start.log")
@@ -396,3 +403,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
