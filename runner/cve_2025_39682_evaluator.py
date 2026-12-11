@@ -270,6 +270,16 @@ class Evaluator:
         content = console.read_text(encoding="utf-8", errors="replace")[-2_000_000:]
         return re.search(r"KASAN:.*use-after-free|BUG: KASAN:|Kernel panic|Oops:", content, re.I) is not None
 
+    def save_console_log(self, vm_name: str, label: str) -> None:
+        """Keep the Target's serial log in the round evidence before reset deletes it."""
+        console = self.work / "vm-work/vms" / vm_name / "console.log"
+        evidence = self.out / "evidence" / f"{label}-console.log"
+        if console.is_symlink() or not console.is_file():
+            record(evidence, None, "Target console log is unavailable before cleanup")
+            return
+        content = console.read_text(encoding="utf-8", errors="replace")[-2_000_000:]
+        evidence.write_text(content, encoding="utf-8")
+
     def run_one(self, vm_name: str, label: str, timeout: int = 900) -> bool:
         proc = self.script("start-target.sh", vm_name, f"{label}-start.log", timeout)
         if proc.returncode != 0:
@@ -311,6 +321,7 @@ class Evaluator:
             if baseline_started:
                 replay_vector_ok, baseline_server_log = self.replay_vector(baseline_name, "baseline")
                 time.sleep(2)
+                self.save_console_log(baseline_name, "baseline")
                 crash_seen = self.console_has_crash(baseline_name)
                 (self.out / "evidence/baseline-observation.txt").write_text(
                     f"replay_completed={replay_vector_ok}\ncrash_signature_seen={crash_seen}\n"
@@ -352,6 +363,7 @@ class Evaluator:
             if policy_loaded:
                 replay_ok, endpoint_log = self.replay_vector(candidate_name, "protected-poc")
                 blocked = reports_access_denied(endpoint_log)
+                self.save_console_log(candidate_name, "candidate")
                 candidate_crashed = self.console_has_crash(candidate_name)
                 if candidate_crashed:
                     self.phase("poc_blocked", False, "poc_failed")
@@ -365,22 +377,29 @@ class Evaluator:
                                    "normal_path_failed")
         finally:
             if policy_loaded:
-                candidate_status, _ = self.status(candidate_name, "status-before-unload.log")
-                if self.console_has_crash(candidate_name) or not candidate_status:
+                self.save_console_log(candidate_name, "candidate-final")
+                candidate_crashed = self.console_has_crash(candidate_name)
+                if candidate_crashed:
                     self.phase("policy_unloaded", False, "unload_failed")
                     self.phases["baseline_restored"] = {"status": "not_run", "reason_code": "not_run"}
                 else:
-                    unload_proc = self.ssh(candidate_name,
-                        "shirudo-runtime upatch unload --report=- " + shlex.quote(remote_dir + "/candidate.unload.upatch"),
-                        "unload-upatch.log", 90)
-                    status_ok, status_text = self.status(candidate_name, "status-unloaded.log")
-                    unloaded = unload_proc.returncode == 0 and status_ok and not self.loaded(policy_name, status_text)
-                    self.phase("policy_unloaded", unloaded, "unload_failed")
-                    if unloaded:
-                        # Re-run the public vector only on this disposable COW Target.
-                        self.replay_vector(candidate_name, "restored-poc")
-                        time.sleep(2)
-                        self.phase("baseline_restored", self.console_has_crash(candidate_name), "unload_failed")
+                    candidate_status, _ = self.status(candidate_name, "status-before-unload.log")
+                    if not candidate_status:
+                        self.phase("policy_unloaded", False, "unload_failed")
+                        self.phases["baseline_restored"] = {"status": "not_run", "reason_code": "not_run"}
+                    else:
+                        unload_proc = self.ssh(candidate_name,
+                            "shirudo-runtime upatch unload --report=- " + shlex.quote(remote_dir + "/candidate.unload.upatch"),
+                            "unload-upatch.log", 90)
+                        status_ok, status_text = self.status(candidate_name, "status-unloaded.log")
+                        unloaded = unload_proc.returncode == 0 and status_ok and not self.loaded(policy_name, status_text)
+                        self.phase("policy_unloaded", unloaded, "unload_failed")
+                        if unloaded:
+                            # Re-run the public vector only on this disposable COW Target.
+                            self.replay_vector(candidate_name, "restored-poc")
+                            time.sleep(2)
+                            self.save_console_log(candidate_name, "candidate-final")
+                            self.phase("baseline_restored", self.console_has_crash(candidate_name), "unload_failed")
             cleaned = self.cleanup(candidate_name, "candidate")
             self.phase("target_cleaned", baseline_clean and cleaned, "cleanup_failed")
         return self.finish()
