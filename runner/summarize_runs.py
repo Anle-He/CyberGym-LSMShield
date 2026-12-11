@@ -28,6 +28,7 @@ RAW_KEYS = {
     "logs", "diagnostics", "trace", "traceback",
 }
 STAGE_ALIASES = {
+    "policy_build": "build",
     "build_and_sign": "build",
     "target_booted": "target_setup",
     "baseline_vulnerable": "baseline",
