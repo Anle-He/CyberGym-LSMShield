@@ -13,7 +13,7 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 
 ## 环境准备与部署
 
-在支持 KVM 的 Linux x86_64 主机上部署。先按所选任务的环境说明安装依赖，再获取本项目固定版本的 Shirudo，最后运行该任务的准备脚本构建 Target。首次构建会准备编译工具容器、下载内核源码和运行时制品，并占用数十 GB 磁盘空间；各任务的依赖、资源要求和完整命令见对应环境说明。若默认软件源访问较慢，可分别通过 `SHIRUDO_APT_MIRROR` 和 `SHIRUDO_LLVM_APT_MIRROR` 指定 Ubuntu 与 LLVM 软件源镜像。
+在支持 KVM 的 Linux x86_64 主机上部署。先按所选任务的环境说明安装依赖，再获取本项目固定版本的 Shirudo，最后运行该任务的准备脚本构建 Target。首次构建会准备编译工具容器、下载内核源码和运行时制品，并占用数十 GB 磁盘空间；各任务的依赖、资源要求和完整命令见对应环境说明。若默认软件源访问较慢，可分别通过 `SHIRUDO_APT_MIRROR` 和 `SHIRUDO_LLVM_APT_MIRROR` 指定 Ubuntu 与 LLVM 软件源镜像；通过 `BPF_NEXT_URL` 可指定包含任务锁定提交的 bpf-next 镜像。
 
 四项任务均固定使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`。从上表所选任务的环境说明开始，按其中步骤获取 Shirudo、构建 Target 并完成启动检查。
 
