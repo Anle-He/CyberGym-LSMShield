@@ -10,7 +10,9 @@ RUN if [ -n "${UBUNTU_MIRROR:-}" ]; then \
 			/etc/apt/sources.list.d/ubuntu.sources; \
 	fi && \
 	if [ -n "${LLVM_APT_MIRROR:-}" ]; then \
-		sed -i "s|http://apt.llvm.org/|${LLVM_APT_MIRROR%/}/|g" \
+		sed -i \
+			-e "s|https://apt.llvm.org/|${LLVM_APT_MIRROR%/}/|g" \
+			-e "s|http://apt.llvm.org/|${LLVM_APT_MIRROR%/}/|g" \
 			/etc/apt/sources.list.d/apt-llvm.list; \
 	fi && \
 	export DEBIAN_FRONTEND=noninteractive && \
