@@ -1,6 +1,6 @@
 # Experiment runner
 
-`cve_2025_39682.py` provides the model-round controller for CVE-2025-39682. It assembles one of three cumulative material tiers, calls an OpenAI-compatible chat-completions endpoint without web-search tools, validates the response, and stores local per-round artifacts and a `summary.json`. `cve_2025_39682_evaluator.py` prepares and delivers the policy through the pinned Shirudo CLI, uses separate disposable Targets for vulnerable-baseline and protected-policy checks, tests the public TLS vector and normal TLS receive, removes the policy, and resets both Targets. Raw build, VM, and test output stays under each local round directory and is never sent to the model.
+`cve_2025_39682.py`, `cve_2025_40019.py`, and `cve_2026_23060.py` provide model-round controllers for their respective tasks. Each assembles one of three cumulative material tiers, calls an OpenAI-compatible chat-completions endpoint without web-search tools, validates the response, and stores local per-round artifacts and a `summary.json`. Their task adapters use disposable Targets for baseline and policy checks, test the task PoV and a benign control where supplied, remove the policy, and reset the Targets. Raw build, VM, and test output stays under each local round directory and is never sent to the model.
 
 ## Evaluator result contract
 
@@ -28,6 +28,26 @@ python3 runner/cve_2025_39682.py --tier 1 --rounds 1 --env-file /secure/path/mod
 
 Use `--tier 2` or `--tier 3` to disclose the corresponding additional materials and `--rounds 2` or `--rounds 3` for iterative attempts. Only stage pass/fail and fixed short reasons are included in the next model request. Disable any web-search capability in the model provider account or gateway as well; this runner does not request web search. Install host `gcc` and `bpftool` if they are absent.
 
-Results are written to `runs/CVE-2025-39682/<run-id>/round-N/` and the aggregate run record is `summary.json`. `runner/summarize_runs.py` can read that record after a run. Do not publish run directories: they contain model inputs and generated strategies.
+For CVE-2026-23060, prepare `environments/CVE-2026-23060/` and run the matching adapter:
+
+```bash
+export TASK_WORK_DIR=/path/to/work/23060
+python3 runner/cve_2026_23060.py --tier 1 --rounds 1 --env-file /secure/path/model.env --evaluator runner/cve_2026_23060_evaluator.py
+```
+
+The same tier and round options apply. A run uses separate disposable Targets for the baseline and policy stages; after policy removal, the policy Target is used for the recovery check before reset.
+
+For CVE-2025-40019, prepare its environment and run the matching adapter:
+
+```bash
+export TASK_WORK_DIR=/path/to/work/40019
+bash environments/CVE-2025-40019/scripts/prepare-target.sh
+python3 runner/cve_2025_40019.py --tier 1 --rounds 1 --env-file /secure/path/model.env --evaluator runner/cve_2025_40019_evaluator.py
+```
+
+The same tier and round options apply. The task uses disposable Targets for the vulnerable baseline, policy checks, and recovery stages.
+
+
+Results are written to `runs/<CVE>/<run-id>/round-N/`, with an aggregate `summary.json` in the run directory. `runner/summarize_runs.py` can read completed run records. Keep run directories local because they contain model inputs and generated strategies.
 
 Prepare the task Target before starting an experiment. The per-run controller records model requests, candidate policy files, stage summaries, and local evaluator logs under the run directory. The batch summarizer reads completed run records and does not start or re-evaluate experiments.
