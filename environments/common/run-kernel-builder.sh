@@ -9,7 +9,7 @@ fi
 TASK_ENV_DIR="$(cd -- "$1" && pwd -P)"
 shift
 : "${SHIRUDO_ROOT:?Set SHIRUDO_ROOT to the pinned Shirudo checkout}"
-: "${TASK_WORK_DIR:?Set TASK_WORK_DIR to this task's build directory}"
+: "${TASK_WORK_DIR:?Set TASK_WORK_DIR to a task build directory}"
 SHIRUDO_ROOT="$(cd -- "$SHIRUDO_ROOT" && pwd -P)"
 TASK_WORK_DIR="$(cd -- "$TASK_WORK_DIR" && pwd -P)"
 
