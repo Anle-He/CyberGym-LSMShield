@@ -4,6 +4,32 @@ set -euo pipefail
 setup_task_libguestfs_workspace() {
 	local vm_work="${1:?pass the task VM work directory}"
 	local base="$vm_work/cache"
+	local host_kernel_version
+
+	# libguestfs must boot a distribution kernel with its matching modules.
+	# The Target kernel selected by the task may not support the appliance.
+	host_kernel_version="$(uname -r)"
+	if [[ -z "${SUPERMIN_KERNEL:-}" ]]; then
+		SUPERMIN_KERNEL="/boot/vmlinuz-$host_kernel_version"
+		[[ -r "$SUPERMIN_KERNEL" ]] || SUPERMIN_KERNEL=/boot/vmlinuz
+		export SUPERMIN_KERNEL
+	fi
+	if [[ -z "${SUPERMIN_KERNEL_VERSION:-}" ]]; then
+		SUPERMIN_KERNEL_VERSION="$host_kernel_version"
+		export SUPERMIN_KERNEL_VERSION
+	fi
+	if [[ -z "${SUPERMIN_MODULES:-}" ]]; then
+		SUPERMIN_MODULES="/lib/modules/$SUPERMIN_KERNEL_VERSION"
+		export SUPERMIN_MODULES
+	fi
+	[[ -r "$SUPERMIN_KERNEL" ]] || {
+		echo "libguestfs host kernel is unreadable: $SUPERMIN_KERNEL; set SUPERMIN_KERNEL" >&2
+		return 1
+	}
+	[[ -r "$SUPERMIN_MODULES/modules.dep" ]] || {
+		echo "libguestfs host modules are missing: $SUPERMIN_MODULES/modules.dep; set SUPERMIN_MODULES and SUPERMIN_KERNEL_VERSION" >&2
+		return 1
+	}
 
 	export LIBGUESTFS_CACHEDIR="$base/libguestfs"
 	export LIBGUESTFS_TMPDIR="$base/libguestfs-tmp"
