@@ -7,6 +7,7 @@ emits only allowlisted phase statuses for the round controller.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -156,13 +157,22 @@ class Evaluator:
         if not btf.is_file() or not (keys / "signing_key.pem").is_file():
             raise RuntimeError("prepared BTF or locally generated operator signer is missing")
         vmlinux_h = self.work / "vmlinux.h"
-        bpftool = shutil.which("bpftool")
-        if not bpftool:
-            raise RuntimeError("host bpftool is required to generate vmlinux.h")
-        dump = run([bpftool, "btf", "dump", "file", str(btf), "format", "c"], timeout=120)
+        bpftool = self.work / "kernel-build/src/tools/bpf/bpftool/bpftool"
+        if bpftool.is_symlink() or not bpftool.is_file() or not os.access(bpftool, os.X_OK):
+            raise RuntimeError("run prepare-target.sh to build the task-pinned bpftool")
+        version = run([str(bpftool), "version"], timeout=20)
+        record(self.out / "evidence/bpftool-version.log", version)
+        if version.returncode != 0 or "bpftool v7.9.0" not in version.stdout:
+            raise RuntimeError("task-pinned bpftool v7.9.0 is required to generate vmlinux.h")
+        dump = run([str(bpftool), "btf", "dump", "file", str(btf), "format", "c"], timeout=120)
         record(self.out / "evidence/btf-header.log", dump)
         if dump.returncode != 0 or not dump.stdout:
             return None
+        references = list((TASK / "materials/model-input").glob("**/vmlinux.h"))
+        if len(references) != 1 or references[0].is_symlink():
+            raise RuntimeError("the task must provide exactly one regular vmlinux.h reference")
+        if hashlib.sha256(dump.stdout.encode()).digest() != hashlib.sha256(references[0].read_bytes()).digest():
+            raise RuntimeError("generated BTF header differs from the task model material")
         vmlinux_h.write_text(dump.stdout, encoding="utf-8")
         name = "agent-40019-" + uuid.uuid4().hex[:12]
         upatch = self.out / "candidate.upatch"
@@ -372,7 +382,8 @@ def main() -> int:
     except Exception as exc:
         (evaluator.out / "evidence").mkdir(mode=0o700, parents=True, exist_ok=True)
         (evaluator.out / "evidence/adapter-error.txt").write_text(
-            f"adapter error type={type(exc).__name__}\n", encoding="utf-8")
+            f"adapter error type={type(exc).__name__}: {' '.join(str(exc).split())[:1000]}\n",
+            encoding="utf-8")
         if evaluator.active_name:
             try:
                 cleaned = evaluator.cleanup(evaluator.active_name, "exception")

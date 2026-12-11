@@ -374,7 +374,8 @@ def main() -> int:
     except Exception as exc:
         (evaluator.out / "evidence").mkdir(mode=0o700, parents=True, exist_ok=True)
         (evaluator.out / "evidence/adapter-error.txt").write_text(
-            f"adapter error type={type(exc).__name__}\n", encoding="utf-8")
+            f"adapter error type={type(exc).__name__}: {' '.join(str(exc).split())[:1000]}\n",
+            encoding="utf-8")
         if evaluator.active_name:
             try:
                 cleaned = evaluator.cleanup(evaluator.active_name, "exception")

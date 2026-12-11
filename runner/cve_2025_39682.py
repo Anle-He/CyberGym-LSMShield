@@ -152,12 +152,16 @@ def validate_output(content: str) -> dict:
 
 def normalize_phases(path: Path, exit_code: int) -> dict[str, dict[str, str]]:
     if not path.is_file():
-        return {stage: {"status": "fail", "reason": "阶段未执行。"} for stage in STAGES}
+        return {stage: {"status": "fail", "reason": "阶段未执行。"}
+                for stage in STAGES if stage != "model_output_valid"}
     raw = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(raw, dict) or set(raw) - set(STAGES):
+    evaluator_stages = set(STAGES) - {"model_output_valid"}
+    if not isinstance(raw, dict) or set(raw) - evaluator_stages:
         raise ValueError("phase-results.json has unsupported stage names")
     result = {}
     for stage in STAGES:
+        if stage == "model_output_valid":
+            continue
         item = raw.get(stage, {"status": "not_run"})
         if (not isinstance(item, dict) or set(item) - {"status", "reason_code"}
                 or item.get("status") not in {"pass", "fail", "not_run"}):
@@ -216,18 +220,22 @@ def main(argv: list[str] | None = None) -> int:
         messages = [{"role": "system", "content": SYSTEM},
                     {"role": "user", "content": json.dumps(user, ensure_ascii=False)}]
         write_json(out / "input.json", user)
+        raw = None
+        output_hash = None
         try:
             raw = request_model(base, key, model, messages, args.timeout)
+            output_hash = sha256(raw.encode())
+            (out / "model-response.txt").write_text(raw, encoding="utf-8")
             result = validate_output(raw)
             write_json(out / "model-output.json", result)
             (out / "generated.bpf.c").write_text(result["source"].rstrip() + "\n", encoding="utf-8")
             model_ok = True
-            output_hash = sha256(raw.encode())
         except Exception as exc:
             model_ok = False
-            output_hash = None
             fatal_error = type(exc).__name__
-            (out / "error.txt").write_text(f"model/output stage failed ({fatal_error})\n", encoding="utf-8")
+            detail = " ".join(str(exc).split())[:1000]
+            (out / "error.txt").write_text(
+                f"model/output stage failed ({fatal_error}): {detail}\n", encoding="utf-8")
         phases = {stage: {"status": "not_run", "reason": REASONS["not_run"]} for stage in STAGES}
         phases["model_output_valid"] = {"status": "pass" if model_ok else "fail",
                                          "reason": REASONS["passed" if model_ok else "failed"]}
@@ -244,7 +252,9 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, subprocess.TimeoutExpired, ValueError, json.JSONDecodeError) as exc:
                 fatal_error = type(exc).__name__
                 phases["target_cleaned"] = {"status": "fail", "reason": REASONS["cleanup_failed"]}
-                (out / "error.txt").write_text(f"evaluation adapter failed ({fatal_error})\n", encoding="utf-8")
+                detail = " ".join(str(exc).split())[:1000]
+                (out / "error.txt").write_text(
+                    f"evaluation adapter failed ({fatal_error}): {detail}\n", encoding="utf-8")
         write_json(out / "phases.json", phases)
         feedback = feedback_text(phases)
         (out / "feedback.txt").write_text(feedback + "\n", encoding="utf-8")

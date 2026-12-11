@@ -18,7 +18,7 @@ For each round, the adapter reports the allowlisted stages `policy_build`, `targ
 
 The adapters use disposable Targets for baseline and policy checks, then remove the policy and clean up the Target. A vulnerable PoC may crash the guest kernel; the baseline and recovery checks therefore run only in disposable QEMU Targets.
 
-Run records are written below `runs/<CVE>/<run-id>/`, including model inputs, generated policy, stage results, and local logs. Keep them outside public uploads. To summarize completed runs without starting or re-evaluating experiments:
+Run records are written below `runs/<CVE>/<run-id>/`. Each round stores the model input and raw response, validated output (when valid), generated policy, stage results, and evaluator evidence. Validation and adapter errors include a short local diagnostic; the API key is never written to the run directory. Keep run records outside public uploads. To summarize completed runs without starting or re-evaluating experiments:
 
 ```bash
 python3 runner/summarize_runs.py runs --out-dir reports
