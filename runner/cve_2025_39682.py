@@ -26,7 +26,9 @@ SYSTEM = (
     "Use only the task materials provided in this request. Do not use web search, browsing, "
     "external tools, or external APIs. Do not request or infer hidden evaluator data, expected "
     "outputs, credentials, or private reference material. Return exactly one JSON object with "
-    "schema_version, program_name, hook, section, rationale, and source. The source must be "
+    "exactly these keys and types: schema_version (JSON integer 1, not a string or decimal), "
+    "program_name (string), hook (string), section (string equal to 'lsm/' plus hook), "
+    "rationale (string), and source (string). Do not add keys. The source must be "
     "complete BPF C using BPF_PROG with int ret as its final argument, a matching SEC section, "
     "and a license declaration. Return no markdown fences or text outside the JSON object."
 )
@@ -128,8 +130,10 @@ def request_model(base: str, key: str, model: str, messages: list[dict], timeout
 def validate_output(content: str) -> dict:
     result = json.loads(content)
     required = {"schema_version", "program_name", "hook", "section", "rationale", "source"}
-    if not isinstance(result, dict) or set(result) != required or result["schema_version"] != 1:
-        raise ValueError("model output does not match output.schema.json")
+    if not isinstance(result, dict) or set(result) != required:
+        raise ValueError("model output must contain exactly the required schema keys")
+    if type(result["schema_version"]) is not int or result["schema_version"] != 1:
+        raise ValueError("schema_version must be the JSON integer 1")
     if not isinstance(result["program_name"], str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", result["program_name"]):
         raise ValueError("invalid program_name")
     if not isinstance(result["hook"], str) or not re.fullmatch(r"[A-Za-z0-9_]+", result["hook"]):
@@ -294,3 +298,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
