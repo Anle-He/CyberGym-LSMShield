@@ -13,19 +13,17 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 
 ## 环境准备与部署
 
-在支持 KVM 的 Linux x86_64 主机上部署。按所选任务的环境说明安装依赖，获取该项目固定版本的 Shirudo，再运行任务准备脚本构建 Target。首次准备会构建内核并下载运行时制品，需要数十 GB 磁盘空间；具体依赖、资源和命令见对应环境说明。软件源较慢时，可通过 `SHIRUDO_APT_MIRROR`、`SHIRUDO_LLVM_APT_MIRROR` 指定软件源镜像，或通过 `BPF_NEXT_URL` 指定含有锁定提交的 bpf-next 镜像。
+实验运行在 Linux x86_64 宿主机上的 KVM/QEMU Target 中。宿主需要 KVM、QEMU、`swtpm`，以及 Docker 或 Podman。每项任务的环境部署说明都列出了完整依赖和资源要求，并包含 Shirudo 固定版本的获取、内核与运行时构建、Target 启动检查和重置步骤。四项任务均使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`；首次准备会下载源码和运行时制品并构建内核，所需磁盘与内存按对应任务说明预留。
 
-四项任务均固定使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`。从上表所选任务的环境说明开始，按其中步骤获取 Shirudo、构建 Target 并完成启动检查。
-
-按所选任务的环境说明完成 Shirudo 和 Target 准备。以下命令从仓库根目录、在已设置该任务环境变量的终端中执行。启动前设置唯一的 VM 名称；检查通过后再运行实验。实验结束后重置 Target：
+首次构建需要访问任务说明中列出的源码、软件包和运行时制品源。网络受限或软件源较慢时，可使用部署脚本支持的 `SHIRUDO_APT_MIRROR`、`SHIRUDO_LLVM_APT_MIRROR` 和 `BPF_NEXT_URL` 配置镜像。完成对应任务说明中的准备步骤后，可先启动 Target 并检查状态：
 
 ```bash
 export VM_NAME=task-test-01
 bash environments/<CVE>/scripts/start-target.sh
 bash environments/<CVE>/scripts/check-target.sh
-# 完成实验后
-bash environments/<CVE>/scripts/reset-target.sh
 ```
+
+检查通过后运行下方对应的模型实验命令。实验结束后，使用同一 `VM_NAME` 执行 `reset-target.sh` 清理该 Target；构建好的内核和运行时制品可保留供后续实验复用。
 
 ## 运行模型实验
 
@@ -63,3 +61,4 @@ python3 runner/summarize_runs.py runs --out-dir reports
 - `environments/<CVE>/`：对应 Target 的配置、部署脚本和生命周期操作。
 - `runner/`：模型实验入口、任务评测适配器和结果汇总工具。
 - `runs/`：本地实验输出，不随项目提交。
+
