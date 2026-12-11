@@ -13,7 +13,7 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 
 ## 环境准备与部署
 
-在支持 KVM 的 Linux x86_64 主机上部署。先按所选任务的环境说明安装依赖，再获取本项目固定版本的 Shirudo，最后运行该任务的准备脚本构建 Target。首次构建会准备编译工具容器、下载内核源码和运行时制品，并占用数十 GB 磁盘空间；各任务的依赖、资源要求和完整命令见对应环境说明。若 Ubuntu 软件源下载较慢，可在准备前设置 `SHIRUDO_APT_MIRROR` 指向可用镜像。
+在支持 KVM 的 Linux x86_64 主机上部署。先按所选任务的环境说明安装依赖，再获取本项目固定版本的 Shirudo，最后运行该任务的准备脚本构建 Target。首次构建会准备编译工具容器、下载内核源码和运行时制品，并占用数十 GB 磁盘空间；各任务的依赖、资源要求和完整命令见对应环境说明。若默认软件源访问较慢，可分别通过 `SHIRUDO_APT_MIRROR` 和 `SHIRUDO_LLVM_APT_MIRROR` 指定 Ubuntu 与 LLVM 软件源镜像。
 
 四项任务均固定使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`。从上表所选任务的环境说明开始，按其中步骤获取 Shirudo、构建 Target 并完成启动检查。首次构建会准备编译容器，相关产物和保存位置也在各任务说明中列出。
 
@@ -52,3 +52,4 @@ python3 runner/summarize_runs.py runs --out-dir reports
 - `environments/<CVE>/`：对应 Target 的配置、部署脚本和生命周期操作。
 - `runner/`：模型实验入口、任务评测适配器和结果汇总工具。
 - `runs/`：本地实验输出，不随项目提交。
+
