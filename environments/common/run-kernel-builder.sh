@@ -25,13 +25,15 @@ CONTAINER_ENGINE="${CONTAINER:-$(command -v podman || command -v docker || true)
 BASE_IMAGE="$("$SHIRUDO_ROOT/testing/container/run.sh" --image)"
 CONTAINERFILE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/kernel-builder.Containerfile"
 UBUNTU_MIRROR="${SHIRUDO_APT_MIRROR:-}"
-IMAGE_KEY="$(printf '%s\n' "$BASE_IMAGE" "$UBUNTU_MIRROR" "$(sha256sum "$CONTAINERFILE" | awk '{print $1}')" | sha256sum | cut -c1-16)"
+LLVM_APT_MIRROR="${SHIRUDO_LLVM_APT_MIRROR:-}"
+IMAGE_KEY="$(printf '%s\n' "$BASE_IMAGE" "$UBUNTU_MIRROR" "$LLVM_APT_MIRROR" "$(sha256sum "$CONTAINERFILE" | awk '{print $1}')" | sha256sum | cut -c1-16)"
 IMAGE="lsmshieldgen-kernel-builder:$IMAGE_KEY"
 
 if ! "$CONTAINER_ENGINE" image inspect "$IMAGE" >/dev/null 2>&1; then
 	BUILD_ARGS=(
 		--build-arg "SHIRUDO_BUILD_IMAGE=$BASE_IMAGE" \
 		--build-arg "UBUNTU_MIRROR=$UBUNTU_MIRROR" \
+		--build-arg "LLVM_APT_MIRROR=$LLVM_APT_MIRROR" \
 		--file "$CONTAINERFILE" \
 		--tag "$IMAGE" \
 		"$(dirname -- "$CONTAINERFILE")"
@@ -53,3 +55,4 @@ for name in SHIRUDO_ROOT TASK_WORK_DIR CVE_KERNEL_CONFIG CVE_TASK_VULNERABLE CVE
 	if [[ -v "$name" ]]; then ARGS+=(--env "$name"); fi
 done
 exec "$CONTAINER_ENGINE" "${ARGS[@]}" "$IMAGE" "$@"
+
