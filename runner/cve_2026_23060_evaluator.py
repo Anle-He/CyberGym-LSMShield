@@ -26,6 +26,11 @@ SHIRUDO_COMMIT = "aba98564e2d6bceebcbe4b7501a2c939a589976a"
 STAGES = ("policy_build", "target_booted", "baseline_vulnerable", "artifact_delivery",
           "target_load_success", "poc_blocked", "normal_path", "policy_unloaded",
           "baseline_restored", "target_cleaned")
+ACCESS_DENIED_MARKERS = ("Operation not permitted", "Permission denied", "EPERM", "EACCES")
+
+
+def reports_access_denied(output: str) -> bool:
+    return any(marker in output for marker in ACCESS_DENIED_MARKERS)
 
 
 def save(path: Path, value: object) -> None:
@@ -322,8 +327,9 @@ class Evaluator:
                 pov_result = self.replay_pov(candidate_name, "protected-poc")
                 status_ok, _ = self.status(candidate_name, "status-after-protected-poc.log")
                 pov_log = (self.out / "evidence/protected-poc-pov.log").read_text(encoding="utf-8", errors="replace") if (self.out / "evidence/protected-poc-pov.log").is_file() else ""
-                blocked = "Operation not permitted" in pov_log or "EPERM" in pov_log
-                self.phase("poc_blocked", pov_result is not None and blocked and status_ok
+                blocked = reports_access_denied(pov_log)
+                self.phase("poc_blocked", pov_result is not None and pov_result.returncode != 0
+                           and blocked and status_ok
                            and not self.console_has_crash(candidate_name), "poc_failed")
                 normal = self.test_binary(candidate_name, "23060-normal", self.out / "test-binaries/normal-path",
                                           "normal-path", 60)

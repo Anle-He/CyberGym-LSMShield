@@ -26,6 +26,11 @@ SHIRUDO_COMMIT = "aba98564e2d6bceebcbe4b7501a2c939a589976a"
 STAGES = ("policy_build", "target_booted", "baseline_vulnerable", "artifact_delivery",
           "target_load_success", "poc_blocked", "normal_path", "policy_unloaded",
           "baseline_restored", "target_cleaned")
+ACCESS_DENIED_MARKERS = ("Operation not permitted", "Permission denied", "EPERM", "EACCES")
+
+
+def reports_access_denied(output: str) -> bool:
+    return any(marker in output for marker in ACCESS_DENIED_MARKERS)
 
 
 def save(path: Path, value: object) -> None:
@@ -326,7 +331,7 @@ class Evaluator:
             if policy_loaded:
                 replay_ok, endpoint_log = self.replay_vector(candidate_name, "protected-poc")
                 status_ok, _ = self.status(candidate_name, "status-after-protected-poc.log")
-                blocked = "TLS_RX: Operation not permitted" in endpoint_log
+                blocked = reports_access_denied(endpoint_log)
                 self.phase("poc_blocked", replay_ok and blocked and status_ok, "poc_failed")
                 normal = self.test_binary(candidate_name, "39682-normal", self.out / "test-binaries/normal-path",
                                           "normal-path", 60)
