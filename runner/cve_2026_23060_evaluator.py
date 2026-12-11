@@ -30,7 +30,8 @@ ACCESS_DENIED_MARKERS = ("Operation not permitted", "Permission denied", "EPERM"
 
 
 def reports_access_denied(output: str) -> bool:
-    return any(marker in output for marker in ACCESS_DENIED_MARKERS)
+    return ("bind(AF_ALG):" in output
+            and any(marker in output for marker in ACCESS_DENIED_MARKERS))
 
 
 def save(path: Path, value: object) -> None:
