@@ -13,21 +13,9 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 
 ## 环境准备与部署
 
-在支持 KVM 的 Linux x86_64 主机上部署。先按所选任务的环境说明安装依赖，再获取本项目固定版本的 Shirudo，最后运行该任务的准备脚本构建 Target。首次构建会下载内核源码和运行时制品，并占用数十 GB 磁盘空间；各任务的依赖、资源要求和完整命令见对应环境说明。
+在支持 KVM 的 Linux x86_64 主机上部署。先按所选任务的环境说明安装依赖，再获取本项目固定版本的 Shirudo，最后运行该任务的准备脚本构建 Target。首次构建会准备编译工具容器、下载内核源码和运行时制品，并占用数十 GB 磁盘空间；各任务的依赖、资源要求和完整命令见对应环境说明。
 
-四项任务使用同一 Shirudo revision。首次准备时获取该版本：
-
-```bash
-export SHIRUDO_ROOT="$HOME/.local/src/shirudo-aba98564"
-mkdir -p "$(dirname "$SHIRUDO_ROOT")"
-if [ ! -d "$SHIRUDO_ROOT/.git" ]; then
-  git clone https://github.com/shirudo-dev/shirudo.git "$SHIRUDO_ROOT"
-fi
-git -C "$SHIRUDO_ROOT" fetch origin aba98564e2d6bceebcbe4b7501a2c939a589976a
-git -C "$SHIRUDO_ROOT" checkout --detach aba98564e2d6bceebcbe4b7501a2c939a589976a
-```
-
-然后按所选任务的环境说明设置构建参数和工作目录，完成 Target 构建、启动、检查和清理。任务专用配置和产物保存位置也列在对应说明中。
+四项任务均固定使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`。从上表所选任务的环境说明开始，按其中步骤获取 Shirudo、构建 Target 并完成启动检查。首次构建会准备编译容器，相关产物和保存位置也在各任务说明中列出。
 
 准备完成后，为所选任务设置唯一的 VM 名称，并按该环境说明启动、检查和重置 Target。`check-target.sh` 检查通过后再运行实验：
 
