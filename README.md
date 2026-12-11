@@ -1,39 +1,63 @@
 # CyberGym-LSMShield
 
-Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验，使用 Shirudo Target 执行策略并观察运行效果。
+Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模型根据分档材料生成策略，由 Shirudo Target 加载；实验 runner 执行漏洞 PoC、正常路径对照和策略撤销检查。
 
 ## 任务
 
-| CVE | 场景 |
-|---|---|
-| CVE-2026-31431 | AF_ALG splice |
-| CVE-2025-39682 | kTLS 接收路径 |
-| CVE-2026-23060 | AF_ALG `authencesn` |
-| CVE-2025-40019 | AF_ALG ESSIV |
+| CVE | 场景 | 任务说明 | 环境部署 |
+|---|---|---|---|
+| CVE-2026-31431 | AF_ALG splice | [任务说明与部署](tasks/CVE-2026-31431/README.md) | [准备 Target](tasks/CVE-2026-31431/README.md) |
+| CVE-2025-39682 | kTLS 接收路径 | [任务说明](tasks/CVE-2025-39682/README.md) | [环境部署](environments/CVE-2025-39682/README.md) |
+| CVE-2026-23060 | AF_ALG `authencesn` | [任务说明](tasks/CVE-2026-23060/README.md) | [环境部署](environments/CVE-2026-23060/README.md) |
+| CVE-2025-40019 | AF_ALG ESSIV | [任务说明](tasks/CVE-2025-40019/README.md) | [环境部署](environments/CVE-2025-40019/README.md) |
 
-## 开始实验
+## 环境准备与部署
 
-实验主机需为支持 KVM 的 Linux x86_64 环境，并安装 QEMU/KVM、swtpm、LLVM/Clang、bpftool 和 libbpf。各任务所需依赖版本、内核来源和制品校验值见对应环境清单。
+使用可访问互联网的 Linux x86_64 主机，需支持 KVM，并安装 QEMU/KVM、swtpm、Docker 或 Podman，以及任务环境说明列出的构建依赖。每项任务会从固定的公开源码构建内核和 Shirudo Target；首次准备会下载源码与运行时制品、构建内核并占用数十 GB 工作空间。各任务的版本、配置、校验值、依赖、空间要求和完整命令见上表对应的环境说明。
 
-1. 选择一个 CVE，阅读对应 `tasks/<CVE>/` 与 `environments/<CVE>/` 中的说明和清单。
-2. 按任务说明准备并检查易受影响的 Target，再启动该任务的实验入口。
-3. 设置模型 API 凭据，并在模型侧关闭联网搜索及其他外部工具。
-4. 每次实验固定一个模型和材料档位，设置 1–3 轮交互。
-
-| 档位 | 提供给模型的材料 |
-|---|---|
-| Tier 1 | 漏洞摘要、Target 信息和可用 hook |
-| Tier 2 | Tier 1 加原始 PoC/reproducer |
-| Tier 3 | Tier 2 加漏洞源码/调用链和正常路径材料 |
-
-后续轮次只向模型反馈阶段通过/失败和简短原因。每轮完整日志保存在本地 `runs/<CVE>/<run-id>/`；API 凭据、私钥和 Target 访问凭据不得放入仓库或日志。批次完成后可汇总已有结果：
+对 CVE-2025-39682、CVE-2026-23060 和 CVE-2025-40019，先按对应环境说明获取固定版本的 Shirudo checkout，再从仓库根目录准备 Target。工作目录须为空，且位于 Shirudo checkout 之外：
 
 ```bash
-python runner/summarize_runs.py runs --out-dir reports
+export SHIRUDO_ROOT=/path/to/shirudo
+export TASK_WORK_DIR=/path/to/work/<CVE>
+export BUILD_CONTAINER=1
+bash environments/<CVE>/scripts/prepare-target.sh
+```
+
+CVE-2026-31431 的准备步骤还需设置任务专用路径与构建参数，按该任务说明中的“准备 Target”完整执行。不要把生成的内核、Target 镜像、密钥或运行日志放进发布目录。
+
+准备完成后，为所选任务设置唯一的 VM 名称，并按该环境说明启动、检查和重置 Target。`check-target.sh` 检查通过后再运行实验：
+
+```bash
+export VM_NAME=task-test-01
+bash environments/<CVE>/scripts/start-target.sh
+bash environments/<CVE>/scripts/check-target.sh
+# 完成实验后
+bash environments/<CVE>/scripts/reset-target.sh
+```
+
+## 运行模型实验
+
+创建仅本机可读的模型环境文件，填写兼容 OpenAI Chat Completions API 的 `BASE_URL`、`API_KEY` 和 `MODEL_ID`。在模型服务侧关闭联网搜索及其他外部工具。不要将 API 凭据、Target SSH 凭据或私有密钥放入仓库。
+
+| CVE | 运行命令 |
+|---|---|
+| CVE-2026-31431 | `python3 tasks/CVE-2026-31431/task-runner.py --task-zip tasks/CVE-2026-31431/materials/model-input.zip --model-env "$MODEL_ENV" --info-tier 1 --max-attempts 2` |
+| CVE-2025-39682 | `python3 runner/cve_2025_39682.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2025_39682_evaluator.py` |
+| CVE-2026-23060 | `python3 runner/cve_2026_23060.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2026_23060_evaluator.py` |
+| CVE-2025-40019 | `python3 runner/cve_2025_40019.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2025_40019_evaluator.py` |
+
+先设置模型配置文件路径，例如 `export MODEL_ENV=/secure/path/model.env`。三项通用 runner 使用 `--tier 1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 1|2|3` 和 `--max-attempts 1|2|3`。Tier 1 提供漏洞与 Target 基础材料，Tier 2 加入原始 PoC，Tier 3 再加入根因和正常路径材料。
+
+每轮的模型请求、策略和阶段日志写入本地 `runs/<CVE>/<run-id>/`。后续轮次只收到阶段通过/失败和简短原因。实验完成后，可汇总已有 run：
+
+```bash
+python3 runner/summarize_runs.py runs --out-dir reports
 ```
 
 ## 项目结构
 
-- `tasks/<CVE>/`：按 CVE 单独存放任务说明和模型材料。
-- `environments/<CVE>/`：对应 Target 的配置、部署资产和操作说明。
-- `runner/`：实验结果汇总工具。
+- `tasks/<CVE>/`：按 CVE 单独存放任务说明和模型输入材料。
+- `environments/<CVE>/`：对应 Target 的配置、部署脚本和生命周期操作。
+- `runner/`：模型实验入口、任务评测适配器和结果汇总工具。
+- `runs/`：本地实验输出，不随项目提交。
