@@ -268,7 +268,16 @@ class Evaluator:
         if console.is_symlink() or not console.is_file():
             return False
         content = console.read_text(encoding="utf-8", errors="replace")[-2_000_000:]
-        return re.search(r"KASAN:.*use-after-free|BUG: KASAN:|Kernel panic|Oops:", content, re.I) is not None
+        crash_signatures = (
+            r"KASAN:.*use-after-free",
+            r"BUG: KASAN:",
+            r"refcount_t:.*use-after-free",
+            r"BUG: unable to handle",
+            r"general protection fault",
+            r"Kernel panic",
+            r"Oops:",
+        )
+        return re.search("|".join(crash_signatures), content, re.I) is not None
 
     def save_console_log(self, vm_name: str, label: str) -> None:
         """Keep the Target's serial log in the round evidence before reset deletes it."""
