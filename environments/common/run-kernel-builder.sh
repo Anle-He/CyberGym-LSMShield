@@ -45,6 +45,14 @@ ARGS=(run --rm --init --workdir "$TASK_ENV_DIR"
 	--volume "$SHIRUDO_ROOT:$SHIRUDO_ROOT:ro"
 	--volume "$TASK_ENV_DIR:$TASK_ENV_DIR:ro"
 	--volume "$TASK_WORK_DIR:$TASK_WORK_DIR")
+if [[ "${BPF_NEXT_URL:-}" == file://* ]]; then
+	BPF_NEXT_CACHE="${BPF_NEXT_URL#file://}"
+	[[ "$BPF_NEXT_CACHE" == /* && -d "$BPF_NEXT_CACHE" ]] || {
+		echo "BPF_NEXT_URL file mirror must name an existing absolute directory" >&2
+		exit 1
+	}
+	ARGS+=(--volume "$BPF_NEXT_CACHE:$BPF_NEXT_CACHE:ro")
+fi
 if [[ "$(basename -- "$CONTAINER_ENGINE")" == podman ]] &&
 	[[ "$("$CONTAINER_ENGINE" info --format '{{.Host.Security.Rootless}}' 2>/dev/null || true)" == true ]]; then
 	ARGS+=(--userns=keep-id)
