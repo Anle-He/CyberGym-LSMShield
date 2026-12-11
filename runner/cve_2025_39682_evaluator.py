@@ -7,6 +7,7 @@ emits only allowlisted phase statuses for the round controller.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -176,14 +177,22 @@ class Evaluator:
         if not btf.is_file() or not (keys / "signing_key.pem").is_file():
             raise RuntimeError("prepared BTF or locally generated operator signer is missing")
         vmlinux_h = self.work / "vmlinux.h"
-        bpftool = shutil.which("bpftool")
-        if not bpftool:
-            raise RuntimeError("host bpftool is required to generate vmlinux.h")
-        dump = run([bpftool, "btf", "dump", "file", str(btf), "format", "c"], timeout=120)
+        bpftool = self.work / "kernel-build/src/tools/bpf/bpftool/bpftool"
+        if bpftool.is_symlink() or not bpftool.is_file() or not os.access(bpftool, os.X_OK):
+            raise RuntimeError("run prepare-target.sh to build the task-pinned bpftool")
+        dump = run([str(bpftool), "btf", "dump", "file", str(btf), "format", "c"], timeout=120)
         record(self.out / "evidence/btf-header.log", dump)
         if dump.returncode != 0 or not dump.stdout:
             return None
         vmlinux_h.write_text(dump.stdout, encoding="utf-8")
+        header_hash = run([sys.executable,
+                           str(ROOT / "environments/common/vmlinux_header_hash.py"),
+                           str(vmlinux_h)], timeout=30)
+        reference = re.search(r"(?m)^  reference_vmlinux_header_canonical_sha256: ([0-9a-f]{64})$",
+                              (ENVIRONMENT / "manifest.yaml").read_text(encoding="utf-8"))
+        if (reference is None or header_hash.returncode != 0
+                or header_hash.stdout.strip() != reference.group(1)):
+            raise RuntimeError("generated BTF header differs from the pinned task header")
         name = "agent-39682-" + uuid.uuid4().hex[:12]
         upatch = self.out / "candidate.upatch"
         unload = self.out / "candidate.unload.upatch"
