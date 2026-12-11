@@ -54,5 +54,13 @@ fi
 for name in SHIRUDO_ROOT TASK_WORK_DIR CVE_KERNEL_CONFIG CVE_TASK_VULNERABLE CVE_TASK_PATCH CVE_TASK_PATCHES_DIR CVE_REVERT_PATCH BPF_NEXT_URL LLVM_CONFIG; do
 	if [[ -v "$name" ]]; then ARGS+=(--env "$name"); fi
 done
+if [[ -n "${BPF_NEXT_URL:-}" ]]; then
+	BPF_NEXT_MIRROR="${BPF_NEXT_URL%/}"
+	ARGS+=(
+		--env GIT_CONFIG_COUNT=1
+		--env "GIT_CONFIG_KEY_0=url.${BPF_NEXT_MIRROR}.insteadOf"
+		--env "GIT_CONFIG_VALUE_0=https://git.kernel.org/pub/scm/linux/kernel/git/bpf/bpf-next.git"
+	)
+fi
 exec "$CONTAINER_ENGINE" "${ARGS[@]}" "$IMAGE" "$@"
 
