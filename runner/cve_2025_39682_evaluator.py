@@ -350,6 +350,7 @@ class Evaluator:
 
         candidate_name = self.name_base + "-p"
         policy_loaded = False
+        candidate_target_lost = False
         try:
             candidate_started = self.run_one(candidate_name, "candidate")
             if not candidate_started:
@@ -374,7 +375,9 @@ class Evaluator:
                 blocked = reports_access_denied(endpoint_log)
                 self.save_console_log(candidate_name, "candidate")
                 candidate_crashed = self.console_has_crash(candidate_name)
-                if candidate_crashed:
+                candidate_target_lost = candidate_crashed or endpoint_log.startswith(
+                    "Target became unavailable after vector replay.")
+                if candidate_target_lost:
                     self.phase("poc_blocked", False, "poc_failed")
                 else:
                     status_ok, _ = self.status(candidate_name, "status-after-protected-poc.log")
@@ -388,8 +391,10 @@ class Evaluator:
             if policy_loaded:
                 self.save_console_log(candidate_name, "candidate-final")
                 candidate_crashed = self.console_has_crash(candidate_name)
-                if candidate_crashed:
-                    self.phase("policy_unloaded", False, "unload_failed")
+                candidate_target_lost = candidate_target_lost or candidate_crashed
+                if candidate_target_lost:
+                    reason = "target_crashed" if candidate_crashed else "target_unavailable"
+                    self.phase("policy_unloaded", False, reason)
                     self.phases["baseline_restored"] = {"status": "not_run", "reason_code": "not_run"}
                 else:
                     candidate_status, _ = self.status(candidate_name, "status-before-unload.log")
