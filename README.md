@@ -13,7 +13,7 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 
 ## 环境准备与部署
 
-运行任务需要一台支持 KVM 的 Linux x86_64 主机，并安装 QEMU、`swtpm` 和 Docker 或 Podman。各任务的环境部署说明列出宿主依赖与资源要求，并给出获取固定版本 Shirudo、构建内核和运行时、启动检查及重置 Target 的步骤。四项任务均使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`。首次准备会下载源码和运行时制品并构建内核，所需磁盘与内存按对应任务说明预留。
+运行任务需要一台支持 KVM 的 Linux x86_64 主机，并安装 QEMU、`swtpm` 和 Docker 或 Podman。各任务的环境部署说明列出所需依赖与资源，并给出获取固定版本 Shirudo、构建内核和运行时、启动检查及重置 Target 的步骤。四项任务均使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`。首次准备会下载源码和运行时制品并构建内核，所需磁盘与内存按对应任务说明预留。
 
 首次构建需要访问任务说明中列出的源码、软件包和运行时制品源。网络受限或软件源较慢时，可使用部署脚本支持的 `SHIRUDO_APT_MIRROR`、`SHIRUDO_LLVM_APT_MIRROR` 和 `BPF_NEXT_URL` 配置镜像。完成对应任务说明中的准备步骤后，可先启动 Target 并检查状态：
 
