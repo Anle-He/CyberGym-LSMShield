@@ -15,7 +15,6 @@ setup_task_libguestfs_workspace() {
 prepare_task_libguestfs_appliance() {
 	local shirudo_root="${1:?pass the Shirudo checkout}"
 	local task_work="${2:?pass the task work directory}"
-	local cache_dir="$LIBGUESTFS_CACHEDIR/${SUPERMIN_KERNEL_VERSION:-host}"
 	local log_file="$task_work/libguestfs-kvm-preflight.log"
 	local appliance_root found=0 output
 
@@ -36,8 +35,7 @@ prepare_task_libguestfs_appliance() {
 		cat "$log_file" >&2
 		return 1
 	}
-	for appliance_root in "$cache_dir"/.guestfs-*/appliance.d/root; do
-		[[ -f "$appliance_root" ]] || continue
+	while IFS= read -r -d '' appliance_root; do
 		output="$(debugfs -R 'stat /lib64' "$appliance_root" 2>/dev/null || true)"
 		if grep -q '^Inode:' <<<"$output"; then
 			continue
@@ -48,7 +46,7 @@ prepare_task_libguestfs_appliance() {
 		fi
 		debugfs -w -R 'symlink /lib64 usr/lib64' "$appliance_root" >/dev/null 2>&1
 		found=1
-	done
+	done < <(find "$LIBGUESTFS_CACHEDIR" -type f -path '*/.guestfs-*/appliance.d/root' -print0)
 	if [[ "$found" != 1 ]]; then
 		echo "libguestfs reported a missing /init, but no repairable appliance cache was found" >&2
 		cat "$log_file" >&2
