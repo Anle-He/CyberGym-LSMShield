@@ -24,15 +24,19 @@ CONTAINER_ENGINE="${CONTAINER:-$(command -v podman || command -v docker || true)
 "$SHIRUDO_ROOT/testing/container/run.sh" -- true
 BASE_IMAGE="$("$SHIRUDO_ROOT/testing/container/run.sh" --image)"
 CONTAINERFILE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/kernel-builder.Containerfile"
-IMAGE_KEY="$(printf '%s\n' "$BASE_IMAGE" "$(sha256sum "$CONTAINERFILE" | awk '{print $1}')" | sha256sum | cut -c1-16)"
+UBUNTU_MIRROR="${SHIRUDO_APT_MIRROR:-}"
+IMAGE_KEY="$(printf '%s\n' "$BASE_IMAGE" "$UBUNTU_MIRROR" "$(sha256sum "$CONTAINERFILE" | awk '{print $1}')" | sha256sum | cut -c1-16)"
 IMAGE="lsmshieldgen-kernel-builder:$IMAGE_KEY"
 
 if ! "$CONTAINER_ENGINE" image inspect "$IMAGE" >/dev/null 2>&1; then
-	"$CONTAINER_ENGINE" build \
+	BUILD_ARGS=(
 		--build-arg "SHIRUDO_BUILD_IMAGE=$BASE_IMAGE" \
+		--build-arg "UBUNTU_MIRROR=$UBUNTU_MIRROR" \
 		--file "$CONTAINERFILE" \
 		--tag "$IMAGE" \
 		"$(dirname -- "$CONTAINERFILE")"
+	)
+	"$CONTAINER_ENGINE" build "${BUILD_ARGS[@]}"
 fi
 
 ARGS=(run --rm --init --workdir "$TASK_ENV_DIR"

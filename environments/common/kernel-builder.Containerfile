@@ -1,8 +1,14 @@
 # Add kernel-build and Debian package tools to Shirudo's pinned runtime builder.
 ARG SHIRUDO_BUILD_IMAGE
 FROM ${SHIRUDO_BUILD_IMAGE}
+ARG UBUNTU_MIRROR
 
-RUN export DEBIAN_FRONTEND=noninteractive && \
+RUN if [ -n "${UBUNTU_MIRROR:-}" ]; then \
+		sed -i -e "s|http://archive.ubuntu.com/ubuntu/|${UBUNTU_MIRROR%/}/|g" \
+			-e "s|http://security.ubuntu.com/ubuntu/|${UBUNTU_MIRROR%/}/|g" \
+			/etc/apt/sources.list.d/ubuntu.sources; \
+	fi && \
+	export DEBIAN_FRONTEND=noninteractive && \
 	apt-get update && \
 	apt-get install -y --no-install-recommends \
 		bc bison cpio debhelper dwarves fakeroot flex libncurses-dev && \
