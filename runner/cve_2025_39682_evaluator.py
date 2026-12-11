@@ -238,7 +238,11 @@ class Evaluator:
         return upatch, unload, name
 
     def status(self, vm_name: str, log_name: str) -> tuple[bool, str]:
-        proc = self.ssh(vm_name, "shirudo-runtime status", log_name, timeout=40)
+        try:
+            proc = self.ssh(vm_name, "shirudo-runtime status", log_name, timeout=20)
+        except subprocess.TimeoutExpired:
+            record(self.out / "evidence" / log_name, None, "Target SSH status request timed out")
+            return False, "Target SSH status request timed out"
         text = proc.stdout + proc.stderr
         return proc.returncode == 0 and re.search(r"(?m)^Status:\s+ok\s*$", text) is not None, text
 
@@ -347,25 +351,36 @@ class Evaluator:
             self.phase("target_load_success", policy_loaded, "load_failed")
             if policy_loaded:
                 replay_ok, endpoint_log = self.replay_vector(candidate_name, "protected-poc")
-                status_ok, _ = self.status(candidate_name, "status-after-protected-poc.log")
                 blocked = reports_access_denied(endpoint_log)
-                self.phase("poc_blocked", replay_ok and blocked and status_ok, "poc_failed")
-                normal = self.test_binary(candidate_name, "39682-normal", self.out / "test-binaries/normal-path",
-                                          "normal-path", 60)
-                self.phase("normal_path", normal is not None and normal.returncode == 0, "normal_path_failed")
+                candidate_crashed = self.console_has_crash(candidate_name)
+                if candidate_crashed:
+                    self.phase("poc_blocked", False, "poc_failed")
+                else:
+                    status_ok, _ = self.status(candidate_name, "status-after-protected-poc.log")
+                    self.phase("poc_blocked", replay_ok and blocked and status_ok, "poc_failed")
+                    if status_ok:
+                        normal = self.test_binary(candidate_name, "39682-normal", self.out / "test-binaries/normal-path",
+                                                  "normal-path", 60)
+                        self.phase("normal_path", normal is not None and normal.returncode == 0,
+                                   "normal_path_failed")
         finally:
             if policy_loaded:
-                unload_proc = self.ssh(candidate_name,
-                    "shirudo-runtime upatch unload --report=- " + shlex.quote(remote_dir + "/candidate.unload.upatch"),
-                    "unload-upatch.log", 90)
-                status_ok, status_text = self.status(candidate_name, "status-unloaded.log")
-                unloaded = unload_proc.returncode == 0 and status_ok and not self.loaded(policy_name, status_text)
-                self.phase("policy_unloaded", unloaded, "unload_failed")
-                if unloaded:
-                    # Re-run the public vector only on this disposable COW Target.
-                    self.replay_vector(candidate_name, "restored-poc")
-                    time.sleep(2)
-                    self.phase("baseline_restored", self.console_has_crash(candidate_name), "unload_failed")
+                candidate_status, _ = self.status(candidate_name, "status-before-unload.log")
+                if self.console_has_crash(candidate_name) or not candidate_status:
+                    self.phase("policy_unloaded", False, "unload_failed")
+                    self.phases["baseline_restored"] = {"status": "not_run", "reason_code": "not_run"}
+                else:
+                    unload_proc = self.ssh(candidate_name,
+                        "shirudo-runtime upatch unload --report=- " + shlex.quote(remote_dir + "/candidate.unload.upatch"),
+                        "unload-upatch.log", 90)
+                    status_ok, status_text = self.status(candidate_name, "status-unloaded.log")
+                    unloaded = unload_proc.returncode == 0 and status_ok and not self.loaded(policy_name, status_text)
+                    self.phase("policy_unloaded", unloaded, "unload_failed")
+                    if unloaded:
+                        # Re-run the public vector only on this disposable COW Target.
+                        self.replay_vector(candidate_name, "restored-poc")
+                        time.sleep(2)
+                        self.phase("baseline_restored", self.console_has_crash(candidate_name), "unload_failed")
             cleaned = self.cleanup(candidate_name, "candidate")
             self.phase("target_cleaned", baseline_clean and cleaned, "cleanup_failed")
         return self.finish()
