@@ -11,5 +11,6 @@ RUN if [ -n "${UBUNTU_MIRROR:-}" ]; then \
 	export DEBIAN_FRONTEND=noninteractive && \
 	apt-get update && \
 	apt-get install -y --no-install-recommends \
-		bc bison cpio debhelper dwarves fakeroot flex libncurses-dev zstd && \
+		bc bison cpio debhelper dwarves fakeroot flex libncurses-dev lld-23 zstd && \
 	rm -rf /var/lib/apt/lists/*
+
