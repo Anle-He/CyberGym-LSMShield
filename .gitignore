@@ -1,0 +1,20 @@
+# Local experiment output
+runs/
+reports/
+
+# Local credentials and generated Target state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+operator-keys/
+host-private/
+target-state/
+vm-work/
+runtime-cache/
+
+# Generated build artifacts
+build/
+*.qcow2
+*.qcow2.*
