@@ -10,10 +10,11 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 | CVE-2025-39682 | kTLS 接收路径 | [任务说明](tasks/CVE-2025-39682/README.md) | [环境部署](environments/CVE-2025-39682/README.md) |
 | CVE-2026-23060 | AF_ALG `authencesn` | [任务说明](tasks/CVE-2026-23060/README.md) | [环境部署](environments/CVE-2026-23060/README.md) |
 | CVE-2025-40019 | AF_ALG ESSIV | [任务说明](tasks/CVE-2025-40019/README.md) | [环境部署](environments/CVE-2025-40019/README.md) |
+| CVE-2024-53141 | IPSET `bitmap:ip` range check | [任务说明](tasks/CVE-2024-53141/README.md) | [环境部署](environments/CVE-2024-53141/README.md) |
 
 ## 环境准备与部署
 
-运行任务需要一台支持 KVM 的 Linux x86_64 主机，并安装 QEMU、`swtpm` 和 Docker 或 Podman。运行模型实验还需 Python 3.10 或更新版本；runner 和汇总器只使用 Python 标准库。各任务的环境部署说明列出所需依赖与资源，并给出获取固定版本 Shirudo、构建内核和运行时、启动检查及重置 Target 的步骤。四项任务均使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`。首次准备会下载源码和运行时制品并构建内核，所需磁盘与内存按对应任务说明预留。
+运行任务需要一台支持 KVM 的 Linux x86_64 主机，并安装 QEMU、`swtpm` 和 Docker 或 Podman。运行模型实验还需 Python 3.10 或更新版本；runner 和汇总器只使用 Python 标准库。各任务的环境部署说明列出所需依赖与资源，并给出获取固定版本 Shirudo、构建内核和运行时、启动检查及重置 Target 的步骤。仓库中的任务均使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`。首次准备会下载源码和运行时制品并构建内核，所需磁盘与内存按对应任务说明预留。
 
 首次构建需要访问任务说明中列出的源码、软件包和运行时制品源。网络受限或软件源较慢时，可使用部署脚本支持的 `SHIRUDO_APT_MIRROR`、`SHIRUDO_LLVM_APT_MIRROR` 和 `BPF_NEXT_URL` 配置镜像。完成对应任务说明中的准备步骤后，可先启动 Target 并检查状态：
 
@@ -46,8 +47,9 @@ export MODEL_ENV="$HOME/.config/lsmshieldgen-bench/model.env"
 | CVE-2025-39682 | `python3 runner/cve_2025_39682.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2025_39682_evaluator.py` |
 | CVE-2026-23060 | `python3 runner/cve_2026_23060.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2026_23060_evaluator.py` |
 | CVE-2025-40019 | `python3 runner/cve_2025_40019.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2025_40019_evaluator.py` |
+| CVE-2024-53141 | `python3 runner/cve_2024_53141.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 
-三项通用 runner 使用 `--tier 1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 1|2|3` 和 `--max-attempts 1|2|3`。Tier 1 提供漏洞与 Target 基础材料，Tier 2 加入原始 PoC，Tier 3 再加入根因和正常路径材料。
+除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 1|2|3` 和 `--max-attempts 1|2|3`。Tier 1 提供漏洞与 Target 基础材料，Tier 2 加入原始 PoC，Tier 3 再加入根因和正常路径材料。
 
 每轮的模型请求、策略和阶段日志写入本地 `runs/<CVE>/<run-id>/`。后续轮次只收到阶段通过/失败和简短原因。实验完成后，可汇总已有 run：
 
@@ -61,4 +63,5 @@ python3 runner/summarize_runs.py runs --out-dir reports
 - `environments/<CVE>/`：对应 Target 的配置、部署脚本和生命周期操作。
 - `runner/`：模型实验入口、任务评测适配器和结果汇总工具。
 - `runs/`：本地实验输出，不随项目提交。
+
 
