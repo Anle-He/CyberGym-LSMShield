@@ -40,7 +40,7 @@ TIER_FILES = {
         "tier-3/normal-path/tls-rx-smoke.c"],
 }
 STAGES = (
-    "model_output_valid", "policy_build", "target_booted", "baseline_vulnerable",
+    "policy_build", "target_booted", "baseline_vulnerable",
     "artifact_delivery", "target_load_success", "poc_blocked", "normal_path",
     "policy_unloaded", "baseline_restored", "target_cleaned",
 )

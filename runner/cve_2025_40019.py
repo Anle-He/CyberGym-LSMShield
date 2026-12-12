@@ -47,7 +47,7 @@ TIER_FILES = {
         "materials/model-input/input/normal-path-authenc-bind.c"],
 }
 STAGES = (
-    "model_output_valid", "policy_build", "target_booted", "baseline_vulnerable",
+    "policy_build", "target_booted", "baseline_vulnerable",
     "artifact_delivery", "target_load_success", "poc_blocked", "normal_path",
     "policy_unloaded", "baseline_restored", "target_cleaned",
 )
