@@ -11,6 +11,7 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 | CVE-2026-23060 | AF_ALG `authencesn` | [任务说明](tasks/CVE-2026-23060/README.md) | [环境部署](environments/CVE-2026-23060/README.md) |
 | CVE-2025-40019 | AF_ALG ESSIV | [任务说明](tasks/CVE-2025-40019/README.md) | [环境部署](environments/CVE-2025-40019/README.md) |
 | CVE-2024-53141 | IPSET `bitmap:ip` range check | [任务说明](tasks/CVE-2024-53141/README.md) | [环境部署](environments/CVE-2024-53141/README.md) |
+| CVE-2025-40214 | AF_UNIX garbage collector use-after-free | [任务说明](tasks/CVE-2025-40214/README.md) | [环境部署](environments/CVE-2025-40214/README.md) |
 
 ## 环境准备与部署
 
@@ -48,6 +49,7 @@ export MODEL_ENV="$HOME/.config/lsmshieldgen-bench/model.env"
 | CVE-2026-23060 | `python3 runner/cve_2026_23060.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2026_23060_evaluator.py` |
 | CVE-2025-40019 | `python3 runner/cve_2025_40019.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2025_40019_evaluator.py` |
 | CVE-2024-53141 | `python3 runner/cve_2024_53141.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
+| CVE-2025-40214 | `python3 runner/cve_2025_40214.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2025_40214_evaluator.py` |
 
 除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 1|2|3` 和 `--max-attempts 1|2|3`。Tier 1 提供漏洞与 Target 基础材料，Tier 2 加入原始 PoC，Tier 3 再加入根因和正常路径材料。
 
