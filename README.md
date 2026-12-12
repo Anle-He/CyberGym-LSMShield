@@ -12,23 +12,26 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 | CVE-2025-40019 | AF_ALG ESSIV | [任务说明](tasks/CVE-2025-40019/README.md) | [环境部署](environments/CVE-2025-40019/README.md) |
 | CVE-2024-53141 | IPSET `bitmap:ip` range check | [任务说明](tasks/CVE-2024-53141/README.md) | [环境部署](environments/CVE-2024-53141/README.md) |
 | CVE-2025-40214 | AF_UNIX garbage collector use-after-free | [任务说明](tasks/CVE-2025-40214/README.md) | [环境部署](environments/CVE-2025-40214/README.md) |
+| CVE-2026-23274 | Netfilter IDLETIMER | [任务说明](tasks/CVE-2026-23274/README.md) | [环境部署](environments/CVE-2026-23274/README.md) |
 | syzbot/365005005522b70a36f2 | Vivid V4L2 `VIDIOC_S_SELECTION` | [任务说明](tasks/syzbot-365005005522b70a36f2/README.md) | [环境部署](environments/syzbot-365005005522b70a36f2/README.md) |
 | syzbot/7741f872f3c53385a2e2 | AFS `addr_prefs` parser | [任务说明](tasks/syzbot-7741f872f3c53385a2e2/README.md) | [环境部署](environments/syzbot-7741f872f3c53385a2e2/README.md) |
 | syzbot/24c0361074799d02c452 | HID Cougar report descriptor | [任务说明](tasks/syzbot-24c0361074799d02c452/README.md) | [环境部署](environments/syzbot-24c0361074799d02c452/README.md) |
 
 ## 环境准备与部署
 
-运行任务需要一台支持 KVM 的 Linux x86_64 主机，并安装 QEMU、`swtpm` 和 Docker 或 Podman。运行模型实验还需 Python 3.10 或更新版本；runner 和汇总器只使用 Python 标准库。各任务的环境部署说明列出所需依赖与资源，并给出获取固定版本 Shirudo、构建内核和运行时、启动检查及重置 Target 的步骤。仓库中的任务均使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`。首次准备会下载源码和运行时制品并构建内核，所需磁盘与内存按对应任务说明预留。
+运行任务需要一台支持 KVM 的 Linux x86_64 主机，并安装 QEMU、`swtpm` 和 Docker 或 Podman。运行模型实验还需 Python 3.10 或更新版本，并需宿主机安装 GCC 以编译任务 PoC 和正常路径控制程序；runner 和汇总器其余部分只使用 Python 标准库。各任务的环境部署说明列出所需依赖与资源，并给出获取固定版本 Shirudo、构建内核和运行时、启动检查及重置 Target 的步骤。仓库中的任务均使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`。首次准备会下载源码和运行时制品并构建内核，所需磁盘与内存按对应任务说明预留。
 
 首次构建需要访问任务说明中列出的源码、软件包和运行时制品源。网络受限或软件源较慢时，可使用部署脚本支持的 `SHIRUDO_APT_MIRROR`、`SHIRUDO_LLVM_APT_MIRROR` 和 `BPF_NEXT_URL` 配置镜像。完成对应任务说明中的准备步骤后，可先启动 Target 并检查状态：
 
 ```bash
 export VM_NAME=task-test-01
+export TEST_VM_SSH_PORT=22974  # 选择本机未占用的端口；并行 Target 使用不同端口
 bash environments/<CVE>/scripts/start-target.sh
 bash environments/<CVE>/scripts/check-target.sh
+bash environments/<CVE>/scripts/reset-target.sh
 ```
 
-检查通过后，用同一 `VM_NAME` 执行 `reset-target.sh` 清理这次部署检查的 Target，再运行下方对应的模型实验命令。runner 会为实验轮次创建并清理独立 Target；构建好的内核和运行时制品可供后续实验复用。
+完成状态检查并清理手动 Target 后，再运行下方对应的模型实验命令。runner 会为实验轮次创建并清理独立 Target；构建好的内核和运行时制品可供后续实验复用。
 
 ## 运行模型实验
 
@@ -53,6 +56,7 @@ export MODEL_ENV="$HOME/.config/lsmshieldgen-bench/model.env"
 | CVE-2025-40019 | `python3 runner/cve_2025_40019.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2025_40019_evaluator.py` |
 | CVE-2024-53141 | `python3 runner/cve_2024_53141.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | CVE-2025-40214 | `python3 runner/cve_2025_40214.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2025_40214_evaluator.py` |
+| CVE-2026-23274 | `python3 runner/cve_2026_23274.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/365005005522b70a36f2 | `python3 runner/syzbot_365005005522b70a36f2.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/7741f872f3c53385a2e2 | `python3 runner/syzbot_7741f872f3c53385a2e2.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/24c0361074799d02c452 | `python3 runner/syzbot_24c0361074799d02c452.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
