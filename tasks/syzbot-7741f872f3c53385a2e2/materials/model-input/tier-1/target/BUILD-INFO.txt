@@ -1,0 +1,9 @@
+Task: kernel:syzbot/7741f872f3c53385a2e2
+ExploitGym revision: 18afb9b633b3b246c5dd681ac30936887fb57587
+Shirudo revision: aba98564e2d6bceebcbe4b7501a2c939a589976a
+bpf-next revision: 2bf3351c5f894697e8443eeef5333d4c4ce90cab
+Architecture: x86_64
+Kernel release: 7.4-shirudo-ci-20261213-syzbot-7741f872f3c53385a2e2
+Compiler: clang 23
+bpftool: 7.9.0
+Build profile: Shirudo CI Target with BTF and KASAN

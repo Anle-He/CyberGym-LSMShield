@@ -18,3 +18,7 @@ runtime-cache/
 build/
 *.qcow2
 *.qcow2.*
+
+# Python runner cache
+__pycache__/
+*.py[cod]

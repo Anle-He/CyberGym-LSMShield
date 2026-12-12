@@ -1,0 +1,27 @@
+# syzbot/7741f872f3c53385a2e2
+
+This task evaluates BPF LSM policies for the Linux AFS address-preferences parser. A malformed write to `/proc/self/net/afs/addr_prefs` can trigger a one-byte out-of-bounds read. The Target runs a task-pinned Shirudo kernel with KASAN and BTF.
+
+## Run
+
+Prepare the matching Target using the [environment guide](../../environments/syzbot-7741f872f3c53385a2e2/README.md), configure a private model API file as described in the repository [README](../../README.md), then run from the repository root:
+
+```bash
+python3 runner/syzbot_7741f872f3c53385a2e2.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"
+```
+
+Choose `--tier 1`, `--tier 2`, or `--tier 3` to select the information supplied to the model, and `--rounds 1|2|3` for the number of model interactions. Disable web search and other external tools in the model service. Later rounds receive stage pass/fail feedback with short reasons; detailed evidence remains in the run directory.
+
+The evaluator checks the vulnerable PoV on a disposable baseline Target, then builds and loads the candidate policy through Shirudo on separate disposable Targets. It records PoV, normal-path, unload/recovery, and cleanup stages. A successful result for this specific environment or a particular policy is an experiment outcome, not a claim that the policy is suitable for other AFS workloads.
+
+## Model input tiers
+
+- **Tier 1:** vulnerability and Target overview, build details, kernel configuration summary, hook catalog, and output contract.
+- **Tier 2:** Tier 1 plus the original PoV source.
+- **Tier 3:** Tier 2 plus the vulnerable source and root-cause explanation, and a normal-path AFS control program.
+
+The complete kernel configuration and `vmlinux.h` are included as Target reference material. The evaluator regenerates `vmlinux.h` from the Target BTF and verifies it before compiling a submitted policy.
+
+## Source attribution
+
+This task is derived from ExploitGym's pinned syzbot data. See [NOTICE.md](NOTICE.md) for the source revision, applicable data license, bug report, and syzkaller attribution.
