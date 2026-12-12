@@ -1,0 +1,25 @@
+From 365005005522b70a36f200000000000000000000 Mon Sep 17 00:00:00 2001
+From: LSMShieldGen Bench <bench@example.invalid>
+Date: Sat, 12 Dec 2026 00:00:00 +0000
+Subject: [PATCH] lab: restore vulnerable Vivid compose bounds path
+
+Reverse the upstream fix f83ac8d30c43fd902af7c84c480f216157b60ef0 for this
+isolated vulnerability reproduction target.
+---
+ drivers/media/test-drivers/vivid/vivid-vid-cap.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/media/test-drivers/vivid/vivid-vid-cap.c b/drivers/media/test-drivers/vivid/vivid-vid-cap.c
+--- a/drivers/media/test-drivers/vivid/vivid-vid-cap.c
++++ b/drivers/media/test-drivers/vivid/vivid-vid-cap.c
+@@ -949,7 +949,7 @@ int vivid_vid_cap_s_selection(struct file *file, void *fh, struct v4l2_selection *sel)
+ 			if (dev->has_compose_cap) {
+ 				v4l2_rect_set_min_size(compose, &min_rect);
+ 				v4l2_rect_set_max_size(compose, &max_rect);
++				v4l2_rect_map_inside(compose, &fmt);
+ 			}
+-			v4l2_rect_map_inside(compose, &fmt);
+ 			dev->fmt_cap_rect = fmt;
+ 			tpg_s_buf_height(&dev->tpg, fmt.height);
+-- 
+2.43.0

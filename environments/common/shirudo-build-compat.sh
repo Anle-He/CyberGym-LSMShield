@@ -57,6 +57,11 @@ apply_shirudo_syncfs_compat() {
 	if grep -Fq 'sync -f -- "$work/image.img"' "$verity_builder"; then
 		return 0
 	fi
+	if grep -Fq 'python3 - "$work/image.img" "$work/image.verity"' "$verity_builder" &&
+	   grep -Fq 'os.fsync(fd)' "$verity_builder" &&
+	   grep -Fq 'os.open(sys.argv[1], os.O_RDONLY | os.O_DIRECTORY)' "$verity_builder"; then
+		return 0
+	fi
 	grep -Fq 'sync -- "$work/image.img"' "$verity_builder" || {
 		echo "unexpected Shirudo verity sync command; review the pinned source before building" >&2
 		return 1
@@ -170,6 +175,8 @@ text = path.read_text(encoding="utf-8")
 text = text.replace('dir=${RUN_DIR}/tpm,', 'dir=${TPM_STATE_DIR},')
 text = text.replace('path=tpm/swtpm-sock', 'path=${TPM_STATE_DIR}/swtpm-sock')
 text = text.replace('file=${RUN_DIR}/swtpm.log,level=20', 'file=${TPM_STATE_DIR}/swtpm-daemon.log,level=20')
+text = text.replace('SWTPM_SOCKET="/run/libvirt/qemu/swtpm/${VM_NAME}.sock"', 'SWTPM_SOCKET="${TPM_STATE_DIR}/swtpm-sock"')
+text = text.replace('SWTPM_LOG="/var/log/swtpm/libvirt/qemu/${VM_NAME}.log"', 'SWTPM_LOG="${TPM_STATE_DIR}/swtpm-daemon.log"')
 if 'dir=${RUN_DIR}/tpm,' in text:
     raise SystemExit("could not redirect Shirudo's swtpm state directory")
 if 'path=tpm/swtpm-sock' in text:
@@ -178,9 +185,9 @@ if 'file=${RUN_DIR}/swtpm.log,level=20' in text:
     raise SystemExit("could not redirect Shirudo's swtpm daemon log")
 if text.count('dir=${TPM_STATE_DIR},') != 2:
     raise SystemExit("unexpected Shirudo swtpm state directory declarations")
-if text.count('path=${TPM_STATE_DIR}/swtpm-sock') != 3:
+if text.count('SWTPM_SOCKET="${TPM_STATE_DIR}/swtpm-sock"') != 1 and text.count('path=${TPM_STATE_DIR}/swtpm-sock') != 3:
     raise SystemExit("unexpected Shirudo swtpm control socket declarations")
-if text.count('file=${TPM_STATE_DIR}/swtpm-daemon.log,level=20') != 2:
+if text.count('SWTPM_LOG="${TPM_STATE_DIR}/swtpm-daemon.log"') != 1 and text.count('file=${TPM_STATE_DIR}/swtpm-daemon.log,level=20') != 2:
     raise SystemExit("unexpected Shirudo swtpm daemon log declarations")
 path.write_text(text, encoding="utf-8")
 PY
@@ -219,4 +226,36 @@ PY
 		return 1
 	}
 	export TEST_VM_BUNDLE_OWN_FINGERPRINT="$fingerprint"
+}
+
+apply_shirudo_task_kernel_args_compat() {
+	local shirudo_root="$1"
+	local run_script="$shirudo_root/testing/vm/run.sh"
+	[[ -f "$run_script" ]] || {
+		echo "Shirudo VM runner is missing: $run_script" >&2
+		return 1
+	}
+	if grep -Fq 'SHIRUDO_TASK_KERNEL_EXTRA_ARGS' "$run_script"; then
+		return 0
+	fi
+	python3 - "$run_script" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+anchor = '''\tKERNEL_LSM_ARGS+=" dm_verity.keyring_unsealed=1 initcall_debug ignore_loglevel"'''
+replacement = anchor + '''
+	# SHIRUDO_TASK_KERNEL_EXTRA_ARGS: append task-owned virtual-device options.
+	if [[ -n "${TEST_VM_KERNEL_EXTRA_ARGS:-}" ]]; then
+		KERNEL_LSM_ARGS+=" ${TEST_VM_KERNEL_EXTRA_ARGS}"
+	fi'''
+if text.count(anchor) != 1:
+    raise SystemExit("unexpected Shirudo target kernel argument block")
+path.write_text(text.replace(anchor, replacement), encoding="utf-8")
+PY
+	grep -Fq 'SHIRUDO_TASK_KERNEL_EXTRA_ARGS' "$run_script" || {
+		echo "failed to apply task kernel argument compatibility adjustment" >&2
+		return 1
+	}
 }
