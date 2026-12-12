@@ -28,7 +28,6 @@ RAW_KEYS = {
     "logs", "diagnostics", "trace", "traceback",
 }
 STAGE_ALIASES = {
-    "policy_build": "build",
     "build_and_sign": "build",
     "target_booted": "target_setup",
     "baseline_vulnerable": "baseline",
@@ -193,6 +192,15 @@ def _run_outcome(data: dict[str, Any]) -> str:
     return "unknown"
 
 
+def _categorical_status(data: dict[str, Any], key: str, allowed: set[str]) -> str:
+    value = data.get(key)
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in allowed:
+            return normalized
+    return "unknown"
+
+
 def _find_summaries(inputs: list[Path], issues: list[dict[str, str]]) -> list[tuple[Path, Path]]:
     found: dict[str, tuple[Path, Path]] = {}
     for input_path in inputs:
@@ -253,6 +261,10 @@ def _parse_summary(summary_path: Path, root: Path, issues: list[dict[str, str]])
         "info_tier": _safe_text(_first_value(metadata, ("info_tier", "information_tier", "tier"))),
         "model": _safe_text(_first_value(metadata, ("model", "model_id", "model_name"))),
         "outcome": _run_outcome(data),
+        "environment_status": _categorical_status(data, "environment_status", {"ready", "incomplete"}),
+        "model_result_status": _categorical_status(
+            data, "model_result_status", {"completed", "incomplete", "not_evaluated"}
+        ),
         "attempt_rounds": attempts,
         "source": shown_path,
         "stage_checks": stage_checks,
@@ -294,6 +306,8 @@ def _aggregate(runs: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[st
     summary = {
         "run_count": len(runs),
         "outcomes": dict(Counter(run["outcome"] for run in runs)),
+        "environment_statuses": dict(Counter(run["environment_status"] for run in runs)),
+        "model_result_statuses": dict(Counter(run["model_result_status"] for run in runs)),
         "attempt_rounds": sum(run["attempt_rounds"] for run in runs),
         "check_counts": {
             "pass": sum(run["checks"]["pass"] for run in runs),
@@ -327,6 +341,8 @@ def _aggregate(runs: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[st
             "task_id": task, "info_tier": tier, "model": model,
             "run_count": len(group_runs), "passed": counts["passed"],
             "failed": counts["failed"], "unknown": counts["unknown"],
+            "environment_statuses": dict(Counter(run["environment_status"] for run in group_runs)),
+            "model_result_statuses": dict(Counter(run["model_result_status"] for run in group_runs)),
             "attempt_rounds": sum(run["attempt_rounds"] for run in group_runs),
             "check_counts": {"pass": run_check_counts["pass"], "fail": run_check_counts["fail"],
                              "missing": run_check_counts["missing"]},
@@ -336,7 +352,8 @@ def _aggregate(runs: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[st
 
 
 def _write_csv(path: Path, runs: list[dict[str, Any]]) -> None:
-    fields = ["run_id", "output_run_id", "task_id", "info_tier", "model", "outcome",
+    fields = ["run_id", "output_run_id", "task_id", "info_tier", "model", "environment_status",
+              "model_result_status", "outcome",
               "attempt_rounds", "check_pass", "check_fail", "check_missing", "source", "stage_checks_json"]
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8-sig") as handle:
@@ -346,6 +363,8 @@ def _write_csv(path: Path, runs: list[dict[str, Any]]) -> None:
             writer.writerow({
                 "run_id": run["run_id"], "output_run_id": run["output_run_id"],
                 "task_id": run["task_id"], "info_tier": run["info_tier"], "model": run["model"],
+                "environment_status": run["environment_status"],
+                "model_result_status": run["model_result_status"],
                 "outcome": run["outcome"], "attempt_rounds": run["attempt_rounds"],
                 "check_pass": run["checks"]["pass"], "check_fail": run["checks"]["fail"],
                 "check_missing": run["checks"]["missing"], "source": run["source"],
@@ -355,14 +374,24 @@ def _write_csv(path: Path, runs: list[dict[str, Any]]) -> None:
 
 def _markdown(summary: dict[str, Any], groups: list[dict[str, Any]], issues: list[dict[str, str]]) -> str:
     outcomes = summary["outcomes"]
+    environment = summary["environment_statuses"]
+    experiments = summary["model_result_statuses"]
     lines = ["# Run summary", "", "## Overall", "",
              f"- Runs: {summary['run_count']}",
-             f"- Passed / failed / unknown: {outcomes.get('passed', 0)} / {outcomes.get('failed', 0)} / {outcomes.get('unknown', 0)}",
+             f"- Environment ready / incomplete / unknown: {environment.get('ready', 0)} / {environment.get('incomplete', 0)} / {environment.get('unknown', 0)}",
+             f"- Experiment completed / incomplete / not evaluated / unknown: {experiments.get('completed', 0)} / {experiments.get('incomplete', 0)} / {experiments.get('not_evaluated', 0)} / {experiments.get('unknown', 0)}",
+             f"- Explicit run outcome passed / failed / unknown: {outcomes.get('passed', 0)} / {outcomes.get('failed', 0)} / {outcomes.get('unknown', 0)}",
              f"- Attempt rounds: {summary['attempt_rounds']}",
              f"- Stage-check pass / fail / missing: {summary['check_counts']['pass']} / {summary['check_counts']['fail']} / {summary['check_counts']['missing']}", ""]
     for group in groups:
+        group_environment = group["environment_statuses"]
+        group_experiments = group["model_result_statuses"]
         lines.extend([f"## {group['task_id']} · tier {group['info_tier']} · {group['model']}", "",
-                      f"Runs: {group['run_count']} (passed {group['passed']}, failed {group['failed']}, unknown {group['unknown']}); "
+                      f"Runs: {group['run_count']}; environment ready/incomplete/unknown "
+                      f"{group_environment.get('ready', 0)}/{group_environment.get('incomplete', 0)}/{group_environment.get('unknown', 0)}; "
+                      f"experiments completed/incomplete/not evaluated/unknown "
+                      f"{group_experiments.get('completed', 0)}/{group_experiments.get('incomplete', 0)}/{group_experiments.get('not_evaluated', 0)}/{group_experiments.get('unknown', 0)}; "
+                      f"explicit outcomes passed/failed/unknown {group['passed']}/{group['failed']}/{group['unknown']}; "
                       f"attempt rounds: {group['attempt_rounds']}.", "",
                       "| Stage | Check | Pass | Fail | Missing |", "|---|---|---:|---:|---:|"])
         if group["stage_checks"]:
@@ -379,7 +408,7 @@ def _markdown(summary: dict[str, Any], groups: list[dict[str, Any]], issues: lis
             lines.append(f"| `{issue['path']}` | {issue['kind']} | {safe_detail} |")
     else:
         lines.append("None.")
-    lines.extend(["", "Scores are intentionally excluded. `Missing` counts expected check slots not present in the run summaries; expected slots are the checks observed for the same task/tier/model group multiplied by each run's attempt count.", ""])
+    lines.extend(["", "Missing counts expected stage-check slots absent from a run summary. Expected slots are the checks observed for the same task/tier/model group multiplied by each run's attempt count.", ""])
     return "\n".join(lines)
 
 
@@ -424,3 +453,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
