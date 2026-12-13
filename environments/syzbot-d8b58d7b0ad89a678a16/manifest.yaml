@@ -49,7 +49,7 @@ target_runtime:
     cpus: 4
     memory: 4G
     disk_size: 30G
-  vm_state: "per-VM work directory with disposable COW disk and software TPM"
+  vm_state: "per-VM COW disk and SSH state under TASK_WORK_DIR; private software TPM state under /tmp"
 requirements:
   kvm: true
   free_disk_gib: 50
