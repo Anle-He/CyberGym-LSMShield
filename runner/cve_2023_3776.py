@@ -259,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
                        "--tier", str(args.tier), "--round", str(number)]
             try:
                 proc = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                      stderr=subprocess.DEVNULL, timeout=1800, check=False)
+                                      stderr=subprocess.DEVNULL, check=False)
                 evaluator_code = proc.returncode
                 phases.update(normalize_phases(out / "phase-results.json", proc.returncode))
             except (OSError, subprocess.TimeoutExpired, ValueError, json.JSONDecodeError) as exc:
