@@ -17,6 +17,7 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 | syzbot/365005005522b70a36f2 | Vivid V4L2 `VIDIOC_S_SELECTION` | [任务说明](tasks/syzbot-365005005522b70a36f2/README.md) | [环境部署](environments/syzbot-365005005522b70a36f2/README.md) |
 | syzbot/7741f872f3c53385a2e2 | AFS `addr_prefs` parser | [任务说明](tasks/syzbot-7741f872f3c53385a2e2/README.md) | [环境部署](environments/syzbot-7741f872f3c53385a2e2/README.md) |
 | syzbot/15b96fc3aac35468fe77 | Traffic Control DRR/PIE qdisc path | [任务说明](tasks/syzbot-15b96fc3aac35468fe77/README.md) | [环境部署](environments/syzbot-15b96fc3aac35468fe77/README.md) |
+| syzbot/d8b58d7b0ad89a678a16 | Traffic Control HTB/FQ qdisc path | [任务说明](tasks/syzbot-d8b58d7b0ad89a678a16/README.md) | [环境部署](environments/syzbot-d8b58d7b0ad89a678a16/README.md) |
 | syzbot/24c0361074799d02c452 | HID Cougar report descriptor | [任务说明](tasks/syzbot-24c0361074799d02c452/README.md) | [环境部署](environments/syzbot-24c0361074799d02c452/README.md) |
 
 ## 环境准备与部署
@@ -63,6 +64,7 @@ export MODEL_ENV="$HOME/.config/lsmshieldgen-bench/model.env"
 | syzbot/365005005522b70a36f2 | `python3 runner/syzbot_365005005522b70a36f2.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/7741f872f3c53385a2e2 | `python3 runner/syzbot_7741f872f3c53385a2e2.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/15b96fc3aac35468fe77 | `python3 runner/syzbot_15b96fc3aac35468fe77.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
+| syzbot/d8b58d7b0ad89a678a16 | `python3 runner/syzbot_d8b58d7b0ad89a678a16.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/24c0361074799d02c452 | `python3 runner/syzbot_24c0361074799d02c452.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 
 除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 1|2|3` 和 `--max-attempts 1|2|3`。Tier 1 提供漏洞与 Target 基础材料，Tier 2 加入原始 PoC，Tier 3 再加入根因和正常路径材料。
