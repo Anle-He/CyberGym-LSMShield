@@ -12,12 +12,13 @@ The repository [README](../README.md) lists the run command for each task and ex
 | CVE-2025-40214 | [Environment guide](../environments/CVE-2025-40214/README.md) | [Task guide](../tasks/CVE-2025-40214/README.md) |
 | CVE-2026-23074 | [Environment guide](../environments/CVE-2026-23074/README.md) | [Task guide](../tasks/CVE-2026-23074/README.md) |
 | CVE-2026-23274 | [Environment guide](../environments/CVE-2026-23274/README.md) | [Task guide](../tasks/CVE-2026-23274/README.md) |
+| CVE-2023-3776 | [Environment guide](../environments/CVE-2023-3776/README.md) | [Task guide](../tasks/CVE-2023-3776/README.md) |
 | syzbot/365005005522b70a36f2 | [Environment guide](../environments/syzbot-365005005522b70a36f2/README.md) | [Task guide](../tasks/syzbot-365005005522b70a36f2/README.md) |
 | syzbot/7741f872f3c53385a2e2 | [Environment guide](../environments/syzbot-7741f872f3c53385a2e2/README.md) | [Task guide](../tasks/syzbot-7741f872f3c53385a2e2/README.md) |
 | syzbot/15b96fc3aac35468fe77 | [Environment guide](../environments/syzbot-15b96fc3aac35468fe77/README.md) | [Task guide](../tasks/syzbot-15b96fc3aac35468fe77/README.md) |
 | syzbot/24c0361074799d02c452 | [Environment guide](../environments/syzbot-24c0361074799d02c452/README.md) | [Task guide](../tasks/syzbot-24c0361074799d02c452/README.md) |
 
-CVE-2025-39682, CVE-2026-23060, CVE-2025-40019, CVE-2024-53141, CVE-2025-40214, CVE-2026-23074, CVE-2026-23274, syzbot/365005005522b70a36f2, syzbot/7741f872f3c53385a2e2, syzbot/15b96fc3aac35468fe77, and syzbot/24c0361074799d02c452 use task-specific runners with `--tier 1|2|3` and `--rounds 1|2|3`. CVE-2026-31431 uses `tasks/CVE-2026-31431/task-runner.py` with `--info-tier 1|2|3` and `--max-attempts 1|2|3`.
+CVE-2025-39682, CVE-2026-23060, CVE-2025-40019, CVE-2024-53141, CVE-2025-40214, CVE-2026-23074, CVE-2026-23274, CVE-2023-3776, syzbot/365005005522b70a36f2, syzbot/7741f872f3c53385a2e2, syzbot/15b96fc3aac35468fe77, and syzbot/24c0361074799d02c452 use task-specific runners with `--tier 1|2|3` and `--rounds 1|2|3`. CVE-2026-31431 uses `tasks/CVE-2026-31431/task-runner.py` with `--info-tier 1|2|3` and `--max-attempts 1|2|3`.
 On the first policy build, the runner builds Shirudo's operator CLI and `shirudo-build` helper in the pinned build container and caches them under that task's work directory. This avoids relying on host OpenSSL, TPM, or LLVM development libraries beyond the environment setup requirements.
 
 ## Evaluation and records

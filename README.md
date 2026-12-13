@@ -14,6 +14,7 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 | CVE-2025-40214 | AF_UNIX garbage collector use-after-free | [任务说明](tasks/CVE-2025-40214/README.md) | [环境部署](environments/CVE-2025-40214/README.md) |
 | CVE-2026-23074 | Traffic Control TEQL child qdisc | [任务说明](tasks/CVE-2026-23074/README.md) | [环境部署](environments/CVE-2026-23074/README.md) |
 | CVE-2026-23274 | Netfilter IDLETIMER | [任务说明](tasks/CVE-2026-23274/README.md) | [环境部署](environments/CVE-2026-23274/README.md) |
+| CVE-2023-3776 | Traffic Control `cls_fw` | [任务说明](tasks/CVE-2023-3776/README.md) | [环境部署](environments/CVE-2023-3776/README.md) |
 | syzbot/365005005522b70a36f2 | Vivid V4L2 `VIDIOC_S_SELECTION` | [任务说明](tasks/syzbot-365005005522b70a36f2/README.md) | [环境部署](environments/syzbot-365005005522b70a36f2/README.md) |
 | syzbot/7741f872f3c53385a2e2 | AFS `addr_prefs` parser | [任务说明](tasks/syzbot-7741f872f3c53385a2e2/README.md) | [环境部署](environments/syzbot-7741f872f3c53385a2e2/README.md) |
 | syzbot/15b96fc3aac35468fe77 | Traffic Control DRR/PIE qdisc path | [任务说明](tasks/syzbot-15b96fc3aac35468fe77/README.md) | [环境部署](environments/syzbot-15b96fc3aac35468fe77/README.md) |
@@ -61,6 +62,7 @@ export MODEL_ENV="$HOME/.config/lsmshieldgen-bench/model.env"
 | CVE-2025-40214 | `python3 runner/cve_2025_40214.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2025_40214_evaluator.py` |
 | CVE-2026-23074 | `python3 runner/cve_2026_23074.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | CVE-2026-23274 | `python3 runner/cve_2026_23274.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
+| CVE-2023-3776 | `python3 runner/cve_2023_3776.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2023_3776_evaluator.py` |
 | syzbot/365005005522b70a36f2 | `python3 runner/syzbot_365005005522b70a36f2.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/7741f872f3c53385a2e2 | `python3 runner/syzbot_7741f872f3c53385a2e2.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/15b96fc3aac35468fe77 | `python3 runner/syzbot_15b96fc3aac35468fe77.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
