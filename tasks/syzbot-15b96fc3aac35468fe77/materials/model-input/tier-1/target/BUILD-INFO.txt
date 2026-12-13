@@ -1,0 +1,16 @@
+Target build identity for syzbot/15b96fc3aac35468fe77
+
+Shirudo commit: aba98564e2d6bceebcbe4b7501a2c939a589976a
+Linux bpf-next source commit: 2bf3351c5f894697e8443eeef5333d4c4ce90cab
+Task source patch: patches/0001-syzbot-15b96-restore-qdisc-leaf-null.patch
+Task source patch SHA-256: c2d9ce06c90f1586b5d4a2d1d3f1367ce2abf58d52050ec912cfe99b163e5426
+Kernel architecture: x86_64
+Kernel release: 7.4-shirudo-ci-20261213-syzbot15b96
+Effective kernel configuration SHA-256: d21982b1ebdd089eeabf4e6e8457cdba92afb8e7e38f741d24b479a01330145f
+Task configuration fragment SHA-256: 05eb26b2ee4b918c512fd9f64afc548e25007da73c7f82adcd797e55780fc4f4
+vmlinux.btf SHA-256: e9a2d66ffa7306bfa6e739f6b92dc2494e5bb260916eb0d22bafa6a8cda0324a
+Generated vmlinux.h SHA-256: 46169046ac7bfb8ad57de32edf8c8a07c7364be2c5e98a38e4ad94f56ef9afc1
+Target root filesystem: ubuntu-26.04-server-cloudimg-amd64.img
+Target root filesystem SHA-256: 28e6cfe70a195c262710462f8047639f7948b48adcb4a3f1417fe1a53850ab6d
+Target VM defaults: 4 vCPU, 4 GiB RAM, 30 GiB disk
+Host resources for first build: 4 CPU cores, 16 GiB RAM, 50 GiB free disk
