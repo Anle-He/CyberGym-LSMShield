@@ -21,6 +21,7 @@ The repository [README](../README.md) lists the run command for each task and ex
 | syzbot/d8b58d7b0ad89a678a16 | [Environment guide](../environments/syzbot-d8b58d7b0ad89a678a16/README.md) | [Task guide](../tasks/syzbot-d8b58d7b0ad89a678a16/README.md) |
 | syzbot/24c0361074799d02c452 | [Environment guide](../environments/syzbot-24c0361074799d02c452/README.md) | [Task guide](../tasks/syzbot-24c0361074799d02c452/README.md) |
 | CVE-2026-143532 | [Environment guide](../environments/CVE-2026-143532/README.md) | [Task guide](../tasks/CVE-2026-143532/README.md) |
+| CVE-2026-99293 | [Environment guide](../environments/CVE-2026-99293/README.md) | [Task guide](../tasks/CVE-2026-99293/README.md) |
 
 CVE-2025-39682, CVE-2026-23060, CVE-2025-40019, CVE-2024-53141, CVE-2024-41010, CVE-2025-40214, CVE-2026-23074, CVE-2026-23274, CVE-2023-3776, CVE-2023-4569, syzbot/365005005522b70a36f2, syzbot/7741f872f3c53385a2e2, syzbot/15b96fc3aac35468fe77, syzbot/d8b58d7b0ad89a678a16, syzbot/24c0361074799d02c452, and the external CVE-2026-143532 task use task-specific runners with `--tier 1|2|3` and `--rounds 1|2|3`. CVE-2026-143532 is tracked separately from the ExploitGym task count. CVE-2026-31431 uses `tasks/CVE-2026-31431/task-runner.py` with `--info-tier 1|2|3` and `--max-attempts 1|2|3`.
 On the first policy build, the runner builds Shirudo's operator CLI and `shirudo-build` helper in the pinned build container and caches them under that task's work directory. This avoids relying on host OpenSSL, TPM, or LLVM development libraries beyond the environment setup requirements.
@@ -39,4 +40,9 @@ Run records are written below `runs/<CVE>/<run-id>/`. Each round stores the mode
 python3 runner/summarize_runs.py runs --out-dir reports
 ```
 
+
+
+### CVE-2026-99293 evaluation
+
+CVE-2026-99293 uses `runner/cve_2026_99293.py --tier 1|2|3 --rounds 1|2|3`. Its evaluator starts a FUSE-over-io_uring service in the Target and runs an external `smbclient` through an SSH forward to TCP 445. A serial-console `fuse_copy_fill()` BUG is the vulnerable-baseline oracle; the client timeout is not the oracle. The evaluator was verified through signed policy delivery/load, unload, a fresh vulnerable recovery Target, and cleanup. Policy outcomes are experimental results and are separate from the environment readiness status.
 

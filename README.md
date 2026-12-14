@@ -28,8 +28,9 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 | 任务 | 场景 | 任务说明 | 环境部署 |
 |---|---|---|---|
 | CVE-2026-143532 | TCP `SO_REUSEPORT` bind-cache conflict check | [任务说明](tasks/CVE-2026-143532/README.md) | [环境部署](environments/CVE-2026-143532/README.md) |
+| CVE-2026-99293 | FUSE io_uring oversized setxattr via external SMB request | [任务说明](tasks/CVE-2026-99293/README.md) | [环境部署](environments/CVE-2026-99293/README.md) |
 
-此外部任务线与 ExploitGym 15 项分开计数；只有完成环境与 runner 验收并在 GitHub main 发布核验后才计入目标。
+外部任务线当前已验收并发布 2/15 项（CVE-2026-143532、CVE-2026-99293），与 ExploitGym 15 项分开计数。CVE-2026-99293 的环境和完整 evaluator 已于 2026-12-15 通过；完整阶段结果及必要复现信息保留在测试方本地 run 目录中，不随公开任务包发布。
 
 ## 环境准备与部署
 
@@ -81,6 +82,7 @@ export MODEL_ENV="$HOME/.config/lsmshieldgen-bench/model.env"
 | syzbot/15b96fc3aac35468fe77 | `python3 runner/syzbot_15b96fc3aac35468fe77.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/d8b58d7b0ad89a678a16 | `python3 runner/syzbot_d8b58d7b0ad89a678a16.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/24c0361074799d02c452 | `python3 runner/syzbot_24c0361074799d02c452.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
+| CVE-2026-99293 | `python3 runner/cve_2026_99293.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 
 除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 1|2|3` 和 `--max-attempts 1|2|3`。Tier 1 提供漏洞与 Target 基础材料，Tier 2 加入原始 PoC，Tier 3 再加入根因和正常路径材料。
 
@@ -96,5 +98,6 @@ python3 runner/summarize_runs.py runs --out-dir reports
 - `environments/<CVE>/`：对应 Target 的配置、部署脚本和生命周期操作。
 - `runner/`：模型实验入口、任务评测适配器和结果汇总工具。
 - `runs/`：本地实验输出，不随项目提交。
+
 
 
