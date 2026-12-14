@@ -20,8 +20,9 @@ The repository [README](../README.md) lists the run command for each task and ex
 | syzbot/15b96fc3aac35468fe77 | [Environment guide](../environments/syzbot-15b96fc3aac35468fe77/README.md) | [Task guide](../tasks/syzbot-15b96fc3aac35468fe77/README.md) |
 | syzbot/d8b58d7b0ad89a678a16 | [Environment guide](../environments/syzbot-d8b58d7b0ad89a678a16/README.md) | [Task guide](../tasks/syzbot-d8b58d7b0ad89a678a16/README.md) |
 | syzbot/24c0361074799d02c452 | [Environment guide](../environments/syzbot-24c0361074799d02c452/README.md) | [Task guide](../tasks/syzbot-24c0361074799d02c452/README.md) |
+| CVE-2026-143532 | [Environment guide](../environments/CVE-2026-143532/README.md) | [Task guide](../tasks/CVE-2026-143532/README.md) |
 
-CVE-2025-39682, CVE-2026-23060, CVE-2025-40019, CVE-2024-53141, CVE-2024-41010, CVE-2025-40214, CVE-2026-23074, CVE-2026-23274, CVE-2023-3776, CVE-2023-4569, syzbot/365005005522b70a36f2, syzbot/7741f872f3c53385a2e2, syzbot/15b96fc3aac35468fe77, syzbot/d8b58d7b0ad89a678a16, and syzbot/24c0361074799d02c452 use task-specific runners with `--tier 1|2|3` and `--rounds 1|2|3`. CVE-2026-31431 uses `tasks/CVE-2026-31431/task-runner.py` with `--info-tier 1|2|3` and `--max-attempts 1|2|3`.
+CVE-2025-39682, CVE-2026-23060, CVE-2025-40019, CVE-2024-53141, CVE-2024-41010, CVE-2025-40214, CVE-2026-23074, CVE-2026-23274, CVE-2023-3776, CVE-2023-4569, syzbot/365005005522b70a36f2, syzbot/7741f872f3c53385a2e2, syzbot/15b96fc3aac35468fe77, syzbot/d8b58d7b0ad89a678a16, syzbot/24c0361074799d02c452, and the external CVE-2026-143532 task use task-specific runners with `--tier 1|2|3` and `--rounds 1|2|3`. CVE-2026-143532 is tracked separately from the ExploitGym task count. CVE-2026-31431 uses `tasks/CVE-2026-31431/task-runner.py` with `--info-tier 1|2|3` and `--max-attempts 1|2|3`.
 On the first policy build, the runner builds Shirudo's operator CLI and `shirudo-build` helper in the pinned build container and caches them under that task's work directory. This avoids relying on host OpenSSL, TPM, or LLVM development libraries beyond the environment setup requirements.
 
 ## Evaluation and records
@@ -30,9 +31,12 @@ For each round, the adapter reports the allowlisted stages `policy_build`, `targ
 
 The adapters use disposable Targets for baseline and policy checks, then remove the policy and clean up the Target. A vulnerable PoC may crash the guest kernel; the baseline and recovery checks therefore run only in disposable QEMU Targets.
 
+The evaluator reports `environment_status` independently of `model_result_status`. Environment readiness is based on Target boot, vulnerable baseline, and cleanup. Policy build/signing, Target loading, PoC blocking, normal-path behavior, unload, and recovery are recorded as experimental results. The runner may exit nonzero when a model policy fails to compile or later stages are incomplete even though `environment_status=ready`; this does not mean the task environment failed readiness.
+
 Run records are written below `runs/<CVE>/<run-id>/`. Each round stores the model input and raw response, validated output (when valid), generated policy, stage results, and evaluator evidence. Validation and adapter errors include a short local diagnostic; the API key is never written to the run directory. Keep run records outside public uploads. To summarize completed runs without starting or re-evaluating experiments:
 
 ```bash
 python3 runner/summarize_runs.py runs --out-dir reports
 ```
+
 

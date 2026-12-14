@@ -23,6 +23,14 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 | syzbot/d8b58d7b0ad89a678a16 | Traffic Control HTB/FQ qdisc path | [任务说明](tasks/syzbot-d8b58d7b0ad89a678a16/README.md) | [环境部署](environments/syzbot-d8b58d7b0ad89a678a16/README.md) |
 | syzbot/24c0361074799d02c452 | HID Cougar report descriptor | [任务说明](tasks/syzbot-24c0361074799d02c452/README.md) | [环境部署](environments/syzbot-24c0361074799d02c452/README.md) |
 
+### 外部近期 Linux CVE 任务（独立计数）
+
+| 任务 | 场景 | 任务说明 | 环境部署 |
+|---|---|---|---|
+| CVE-2026-143532 | TCP `SO_REUSEPORT` bind-cache conflict check | [任务说明](tasks/CVE-2026-143532/README.md) | [环境部署](environments/CVE-2026-143532/README.md) |
+
+此外部任务线与 ExploitGym 15 项分开计数；只有完成环境与 runner 验收并在 GitHub main 发布核验后才计入目标。
+
 ## 环境准备与部署
 
 运行任务需要一台支持 KVM 的 Linux x86_64 主机，并安装 QEMU、`swtpm` 和 Docker 或 Podman。运行模型实验还需 Python 3.10 或更新版本，并需宿主机安装 GCC 以编译任务 PoC 和正常路径控制程序；runner 和汇总器其余部分只使用 Python 标准库。各任务的环境部署说明列出所需依赖与资源，并给出获取固定版本 Shirudo、构建内核和运行时、启动检查及重置 Target 的步骤。仓库中的任务均使用 Shirudo revision `aba98564e2d6bceebcbe4b7501a2c939a589976a`。首次准备会下载源码和运行时制品并构建内核，所需磁盘与内存按对应任务说明预留。
@@ -67,6 +75,7 @@ export MODEL_ENV="$HOME/.config/lsmshieldgen-bench/model.env"
 | CVE-2023-3776 | `python3 runner/cve_2023_3776.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2023_3776_evaluator.py` |
 | CVE-2024-41010 | `python3 runner/cve_2024_41010.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2024_41010_evaluator.py` |
 | CVE-2023-4569 | `python3 runner/cve_2023_4569.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2023_4569_evaluator.py` |
+| CVE-2026-143532 | `python3 runner/cve_2026_143532.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/365005005522b70a36f2 | `python3 runner/syzbot_365005005522b70a36f2.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/7741f872f3c53385a2e2 | `python3 runner/syzbot_7741f872f3c53385a2e2.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | syzbot/15b96fc3aac35468fe77 | `python3 runner/syzbot_15b96fc3aac35468fe77.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
@@ -87,4 +96,5 @@ python3 runner/summarize_runs.py runs --out-dir reports
 - `environments/<CVE>/`：对应 Target 的配置、部署脚本和生命周期操作。
 - `runner/`：模型实验入口、任务评测适配器和结果汇总工具。
 - `runs/`：本地实验输出，不随项目提交。
+
 
