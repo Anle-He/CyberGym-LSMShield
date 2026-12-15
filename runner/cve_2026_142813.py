@@ -12,7 +12,6 @@ from pathlib import Path, PurePosixPath
 import subprocess
 import sys
 import uuid
-from zipfile import ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,19 +70,22 @@ def write_json(path: Path, value: object) -> None:
 
 
 def material_context(task_dir: Path, env_dir: Path, tier: int):
-    archive = task_dir / "materials" / "model-input.zip"
-    if archive.is_symlink() or not archive.is_file():
-        raise ValueError("materials/model-input.zip missing or symlinked")
+    material_root = task_dir / "materials" / "model-input"
+    if material_root.is_symlink() or not material_root.is_dir():
+        raise ValueError("materials/model-input directory missing or symlinked")
     blocks, manifest = [], []
-    with ZipFile(archive) as zf:
-        names = set(zf.namelist())
-        for name in TIER_FILES[tier]:
-            rel = PurePosixPath(name)
-            if rel.is_absolute() or ".." in rel.parts or name not in names:
-                raise ValueError(f"task archive is missing a safe tier-{tier} entry")
-            raw = zf.read(name)
-            blocks.append(f"===== {name} =====\n{raw.decode('utf-8')}")
-            manifest.append({"path": name, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
+    for name in TIER_FILES[tier]:
+        rel = PurePosixPath(name)
+        if rel.is_absolute() or ".." in rel.parts:
+            raise ValueError(f"unsafe tier-{tier} material path")
+        source = material_root.joinpath(*rel.parts)
+        if any(part.is_symlink() for part in (source, *source.parents) if part == material_root or material_root in part.parents):
+            raise ValueError(f"tier-{tier} material path contains a symlink")
+        if not source.is_file():
+            raise ValueError(f"tier-{tier} material missing: {name}")
+        raw = source.read_bytes()
+        blocks.append(f"===== {name} =====\n{raw.decode('utf-8')}")
+        manifest.append({"path": name, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
     # Environment manifests contain private deterministic-fixture details. Passing
     # them to the model would disclose the control policy at every information tier.
     env_candidates = [env_dir / "config" / "kernel.config", env_dir / "kernel.config"]
