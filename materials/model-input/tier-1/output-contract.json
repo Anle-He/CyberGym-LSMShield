@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LSMShieldGen-Bench eBPF submission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "task_id",
+    "programs",
+    "policy_scope",
+    "rationale_file"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "task_id": {
+      "const": "CVE-2026-31431"
+    },
+    "programs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_file",
+          "program_name",
+          "section",
+          "hook_type",
+          "hook_name",
+          "return_semantics"
+        ],
+        "properties": {
+          "source_file": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+\\.bpf\\.c$"
+          },
+          "program_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "section": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hook_type": {
+            "enum": [
+              "lsm"
+            ]
+          },
+          "hook_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "return_semantics": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "allow_value",
+              "deny_value",
+              "deny_errno"
+            ],
+            "properties": {
+              "allow_value": {
+                "type": "integer"
+              },
+              "deny_value": {
+                "type": "integer"
+              },
+              "deny_errno": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "target_btf_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "priority": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "policy_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protected_operation",
+        "intended_impact",
+        "known_tradeoffs"
+      ],
+      "properties": {
+        "protected_operation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "intended_impact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "known_tradeoffs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rationale_file": {
+      "const": "rationale.md"
+    },
+    "required_kernel_config": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "required_shirudo_features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

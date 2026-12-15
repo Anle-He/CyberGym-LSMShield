@@ -1,0 +1,5 @@
+Kernel release: 7.4-shirudo-ci-20261208
+Architecture: x86_64
+Kernel source baseline: bpf-next 2bf3351c5f894697e8443eeef5333d4c4ce90cab with Shirudo CI patches.
+Task build: dedicated target kernel with the AF_ALG splice input behavior required by the supplied source excerpt and reproducer.
+BTF: generated from this exact final vmlinux build.
