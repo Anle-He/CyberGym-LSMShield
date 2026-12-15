@@ -35,8 +35,9 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 | CVE-2026-99537 | ksmbd unreadable named-stream `FILE_OPEN_IF` | [任务说明](tasks/CVE-2026-99537/README.md) | [环境部署](environments/CVE-2026-99537/README.md) |
 | CVE-2026-99562 | ksmbd `FSCTL_SET_ZERO_DATA` directory write | [任务说明](tasks/CVE-2026-99562/README.md) | [环境部署](environments/CVE-2026-99562/README.md) |
 | CVE-2026-145912 | ksmbd metadata-only open sharing conflict | [任务说明](tasks/CVE-2026-145912/README.md) | [环境部署](environments/CVE-2026-145912/README.md) |
+| CVE-2026-99750 | ksmbd delete-on-close authorization | [任务说明](tasks/CVE-2026-99750/README.md) | [环境部署](environments/CVE-2026-99750/README.md) |
 
-外部任务线当前已验收并发布 7/15 项（CVE-2026-143532、CVE-2026-99293、CVE-2026-99418、CVE-2026-145917、CVE-2026-99537、CVE-2026-99562、CVE-2026-145912），与 ExploitGym 15 项分开计数。CVE-2026-142813 的三级材料已公开，但本地验收记录显示 Target/SMB 实测尚未完成，暂列公开候选、不计入验收数；环境验证通过后再计入。各验收任务的环境/evaluator 记录保留在测试方本地 run 目录中，不随公开任务包发布。
+外部任务线当前已验收并发布 8/15 项（CVE-2026-143532、CVE-2026-99293、CVE-2026-99418、CVE-2026-145917、CVE-2026-99537、CVE-2026-99562、CVE-2026-145912、CVE-2026-99750），与 ExploitGym 15 项分开计数。CVE-2026-142813 的三级材料已公开，但本地验收记录显示 Target/SMB 实测尚未完成，暂列公开候选、不计入验收数；环境验证通过后再计入。各验收任务的环境/evaluator 记录保留在测试方本地 run 目录中，不随公开任务包发布。
 
 ## 环境准备与部署
 
@@ -95,6 +96,7 @@ export MODEL_ENV="$HOME/.config/lsmshieldgen-bench/model.env"
 | CVE-2026-99537 | `python3 runner/cve_2026_99537.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2026_99537_evaluator.py` |
 | CVE-2026-99562 | `python3 runner/cve_2026_99562.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | CVE-2026-145912 | `python3 runner/cve_2026_145912.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2026_145912_evaluator.py` |
+| CVE-2026-99750 | `python3 runner/cve_2026_99750.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 
 除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 1|2|3` 和 `--max-attempts 1|2|3`。Tier 1 提供漏洞与 Target 基础材料，Tier 2 加入原始 PoC，Tier 3 再加入根因和正常路径材料。
 
