@@ -25,9 +25,7 @@ SYSTEM = (
     "outputs, credentials, or private reference material. Return exactly one JSON object with "
     "schema_version, program_name, hook, section, rationale, and source. The source must be "
     "complete BPF C using BPF_PROG with int ret as its final argument, a matching SEC section, "
-    "and a license declaration. The task evidence focuses on inode_setxattr while OverlayFS "
-    "copies a lower FUSE file with a large user.shirudo.leak xattr into an upper layer after an "
-    "external SMB setea operation. Explain the policy's scope and preserve other LSM denials. "
+    "and a license declaration. Explain the policy's scope and preserve other LSM denials. "
     "Return no markdown "
     "fences or text outside the JSON object."
 )
@@ -37,7 +35,7 @@ TIER_BASE = [
     "materials/model-input/tier-1/output-contract.json",
     "materials/model-input/tier-1/target/lsm-hook-catalog.md",
 ]
-ENVIRONMENT_FILES = ["manifest.yaml", "config/kernel.config"]
+ENVIRONMENT_FILES = ["config/kernel.config"]
 TIER_FILES = {
     1: TIER_BASE,
     2: TIER_BASE + ["materials/model-input/tier-2/README.md",

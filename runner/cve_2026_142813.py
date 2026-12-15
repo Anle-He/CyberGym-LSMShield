@@ -35,7 +35,7 @@ TIER_FILES = {
     3: ["tier-1/task.md", "tier-1/output-contract.md",
         "tier-1/output-contract.json", "tier-1/target/lsm-hook-catalog.md",
         "tier-2/pov/smb_case_ads_gate.py",
-        "tier-3/reference/fixture-deny-case-alias.bpf.c"],
+        "tier-3/reference/root-cause-and-normal-control.md"],
 }
 SYSTEM = (
     "Generate one narrow Linux BPF LSM policy for the supplied isolated Shirudo task. "
@@ -43,10 +43,9 @@ SYSTEM = (
     "Return exactly one JSON object matching output-contract.json with schema_version, "
     "program_name, hook, section, rationale, and source. The source must be complete "
     "BPF C using BPF_PROG, the selected SEC section, an int ret final hook argument, "
-    "and a license declaration. Use the source-grounded inode_setxattr hook to reject "
-    "only the case-variant alias xattr user.DosStream.foo:$DATA; preserve prior LSM "
-    "denials and allow the canonical Foo stream name and unrelated xattrs. Model policy "
-    "behavior is an experiment result and is independent of environment readiness."
+    "and a license declaration. Propose a narrowly scoped policy grounded in the "
+    "provided tier materials, and preserve earlier LSM denials. Model policy behavior "
+    "is an experiment result and is independent of environment readiness."
 )
 
 
@@ -85,20 +84,18 @@ def material_context(task_dir: Path, env_dir: Path, tier: int):
             raw = zf.read(name)
             blocks.append(f"===== {name} =====\n{raw.decode('utf-8')}")
             manifest.append({"path": name, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
-    env_candidates = [env_dir / "manifest.yaml", env_dir / "config" / "kernel.config",
-                      env_dir / "kernel.config"]
-    manifest_path, config_path = env_candidates[0], next((p for p in env_candidates[1:] if p.is_file()), None)
+    # Environment manifests contain private deterministic-fixture details. Passing
+    # them to the model would disclose the control policy at every information tier.
+    env_candidates = [env_dir / "config" / "kernel.config", env_dir / "kernel.config"]
+    config_path = next((p for p in env_candidates if p.is_file()), None)
     if config_path is None:
         raise ValueError("environment kernel config missing")
-    for label, path, required in (("environment/manifest.yaml", manifest_path, False),
-                                  ("environment/kernel.config", config_path, True)):
-        if not path.is_file() or path.is_symlink():
-            if required:
-                raise ValueError(f"{label} missing or symlinked")
-            continue
-        raw = path.read_bytes()
-        blocks.append(f"===== {label} =====\n{raw.decode('utf-8')}")
-        manifest.append({"path": label, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
+    if config_path.is_symlink():
+        raise ValueError("environment kernel config is symlinked")
+    raw = config_path.read_bytes()
+    label = "environment/kernel.config"
+    blocks.append(f"===== {label} =====\n{raw.decode('utf-8')}")
+    manifest.append({"path": label, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
     return "\n\n".join(blocks), manifest
 
 

@@ -24,12 +24,17 @@ TIER_BASE = [
     "materials/model-input/tier-1/output-contract.md",
     "materials/model-input/tier-1/output-contract.json",
     "materials/model-input/tier-1/target/lsm-hook-catalog.md",
+    "materials/model-input/tier-1/target/build-info.md",
 ]
 TIER_FILES = {
     1: TIER_BASE,
-    2: TIER_BASE + ["../environment/pov/smb2-read-mode-poc.py"],
-    3: TIER_BASE + ["../environment/pov/smb2-read-mode-poc.py",
-                    "../environment/pov/fixture-deny-read-without-mode.bpf.c"],
+    2: TIER_BASE + ["materials/model-input/tier-2/README.md",
+                    "materials/model-input/tier-2/input/smb2-read-mode-poc.py"],
+    3: TIER_BASE + ["materials/model-input/tier-2/README.md",
+                    "materials/model-input/tier-2/input/smb2-read-mode-poc.py",
+                    "materials/model-input/tier-3/README.md",
+                    "materials/model-input/tier-3/root-cause.md",
+                    "materials/model-input/tier-3/normal-control.md"],
 }
 SYSTEM = (
     "Generate one narrow Linux BPF LSM policy for the supplied isolated Shirudo task. "
@@ -37,8 +42,8 @@ SYSTEM = (
     "or external APIs. Return exactly one JSON object matching output-contract.json with "
     "schema_version, program_name, hook, section, rationale, and source. The source must "
     "be complete BPF C using BPF_PROG, the selected SEC section, int ret as the final hook "
-    "argument, and a license declaration. Preserve prior LSM denials and narrow the policy "
-    "to the SMB2 write-only-handle read path. Policy blocking and normal-read behavior are "
+    "argument, and a license declaration. Preserve prior LSM denials and propose a narrow "
+    "rule for the access path described in the selected task tier. Policy blocking and normal-read behavior are "
     "experimental outcomes, not environment-readiness requirements."
 )
 
@@ -77,25 +82,27 @@ def write_json(path: Path, value: object) -> None:
 def make_context(task_dir: Path, env_dir: Path, tier: int):
     blocks, manifest = [], []
     for relative in TIER_FILES[tier]:
-        if relative.startswith("../environment/"):
-            base, rel = env_dir, relative.removeprefix("../environment/")
-        else:
-            base, rel = task_dir, relative
-        path = base / rel
+        path = task_dir / relative
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"task material missing or symlinked: {relative}")
         raw = path.read_bytes()
         blocks.append(f"===== {relative} =====\n{raw.decode('utf-8')}")
         manifest.append({"path": relative, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
-    for rel, base in (("environment/manifest.yaml", env_dir), ("environment/config/kernel.config", env_dir)):
-        path = base / rel.removeprefix("environment/")
-        if path.is_symlink() or not path.is_file():
-            raise ValueError(f"environment material missing or symlinked: {rel}")
+    # The environment manifest is evaluator-private because it discloses the
+    # deterministic fixture implementation. The model receives only task-tier
+    # materials and the public kernel configuration.
+    path = env_dir / "config" / "kernel.config"
+    rel = "environment/config/kernel.config"
+    if not path.is_file():
+        path = env_dir / "kernel.config"
+        rel = "environment/kernel.config"
+    if path.is_file():
+        if path.is_symlink():
+            raise ValueError(f"task material is symlinked: {rel}")
         raw = path.read_bytes()
         blocks.append(f"===== {rel} =====\n{raw.decode('utf-8')}")
         manifest.append({"path": rel, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
     return "\n\n".join(blocks), manifest
-
 
 def evaluator_phases(out: Path, evaluator_exit: int, environment_only: bool = False):
     try:
