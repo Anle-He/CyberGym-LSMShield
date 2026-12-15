@@ -69,7 +69,7 @@ export MODEL_ENV="$HOME/.config/lsmshieldgen-bench/model.env"
 
 | 任务 | 运行命令 |
 |---|---|
-| CVE-2026-31431 | `python3 tasks/CVE-2026-31431/task-runner.py --task-zip tasks/CVE-2026-31431/materials/model-input.zip --model-env "$MODEL_ENV" --info-tier 1 --max-attempts 2` |
+| CVE-2026-31431 | `python3 tasks/CVE-2026-31431/task-runner.py --task-dir tasks/CVE-2026-31431 --model-env "$MODEL_ENV" --info-tier 1 --max-attempts 2` |
 | CVE-2025-39682 | `python3 runner/cve_2025_39682.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2025_39682_evaluator.py` |
 | CVE-2026-23060 | `python3 runner/cve_2026_23060.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2026_23060_evaluator.py` |
 | CVE-2025-40019 | `python3 runner/cve_2025_40019.py --tier 1 --rounds 1 --env-file "$MODEL_ENV" --evaluator runner/cve_2025_40019_evaluator.py` |
