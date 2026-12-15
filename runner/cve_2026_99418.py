@@ -38,10 +38,8 @@ TIER_BASE = [
 ENVIRONMENT_FILES = ["config/kernel.config"]
 TIER_FILES = {
     1: TIER_BASE,
-    2: TIER_BASE + ["materials/model-input/tier-2/README.md",
-                    "materials/model-input/tier-2/input/overlay_fuse_lower.c"],
+    2: TIER_BASE + ["materials/model-input/tier-2/README.md"],
     3: TIER_BASE + ["materials/model-input/tier-2/README.md",
-                    "materials/model-input/tier-2/input/overlay_fuse_lower.c",
                     "materials/model-input/tier-3/README.md"],
 }
 STAGES = (
