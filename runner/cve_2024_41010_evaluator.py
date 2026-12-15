@@ -185,11 +185,11 @@ class Evaluator:
         record(self.out / "evidence/btf-header.log", dump)
         if dump.returncode != 0 or not dump.stdout:
             return None
-        references = list((TASK / "materials/model-input").glob("**/vmlinux.h"))
-        if len(references) != 1 or references[0].is_symlink():
-            raise RuntimeError("the task must provide exactly one regular vmlinux.h reference")
-        if hashlib.sha256(dump.stdout.encode()).digest() != hashlib.sha256(references[0].read_bytes()).digest():
-            raise RuntimeError("generated BTF header differs from the task model material")
+        reference = TASK / "evaluator/vmlinux.h"
+        if reference.is_symlink() or not reference.is_file():
+            raise RuntimeError("the task must provide one regular evaluator BTF header reference")
+        if hashlib.sha256(dump.stdout.encode()).digest() != hashlib.sha256(reference.read_bytes()).digest():
+            raise RuntimeError("generated BTF header differs from the evaluator Target reference")
         vmlinux_h.write_text(dump.stdout, encoding="utf-8")
         name = "agent-41010-" + uuid.uuid4().hex[:12]
         upatch = self.out / "candidate.upatch"
