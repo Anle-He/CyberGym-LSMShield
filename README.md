@@ -31,12 +31,12 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 | CVE-2026-99293 | FUSE io_uring oversized setxattr via external SMB request | [任务说明](tasks/CVE-2026-99293/README.md) | [环境部署](environments/CVE-2026-99293/README.md) |
 | CVE-2026-99418 | OverlayFS xattr copy-up via SMB/FUSE path | [任务说明](tasks/CVE-2026-99418/README.md) | [环境部署](environments/CVE-2026-99418/README.md) |
 | CVE-2026-145917 | ksmbd read on write-only handle | [任务说明](tasks/CVE-2026-145917/README.md) | [环境部署](environments/CVE-2026-145917/README.md) |
-| CVE-2026-142813 | ksmbd named-stream case alias | [任务说明](tasks/CVE-2026-142813/README.md) | [环境部署](environments/CVE-2026-142813/README.md) |
+| CVE-2026-142813 | ksmbd named-stream case alias（公开候选，环境待验收） | [任务说明](tasks/CVE-2026-142813/README.md) | [环境部署](environments/CVE-2026-142813/README.md) |
 | CVE-2026-99537 | ksmbd unreadable named-stream `FILE_OPEN_IF` | [任务说明](tasks/CVE-2026-99537/README.md) | [环境部署](environments/CVE-2026-99537/README.md) |
 | CVE-2026-99562 | ksmbd `FSCTL_SET_ZERO_DATA` directory write | [任务说明](tasks/CVE-2026-99562/README.md) | [环境部署](environments/CVE-2026-99562/README.md) |
 | CVE-2026-145912 | ksmbd metadata-only open sharing conflict | [任务说明](tasks/CVE-2026-145912/README.md) | [环境部署](environments/CVE-2026-145912/README.md) |
 
-外部任务线当前已验收并发布 8/15 项（CVE-2026-143532、CVE-2026-99293、CVE-2026-99418、CVE-2026-145917、CVE-2026-142813、CVE-2026-99537、CVE-2026-99562、CVE-2026-145912），与 ExploitGym 15 项分开计数。各任务的环境/evaluator 验收记录保留在测试方本地 run 目录中，不随公开任务包发布。
+外部任务线当前已验收并发布 7/15 项（CVE-2026-143532、CVE-2026-99293、CVE-2026-99418、CVE-2026-145917、CVE-2026-99537、CVE-2026-99562、CVE-2026-145912），与 ExploitGym 15 项分开计数。CVE-2026-142813 的三级材料已公开，但本地验收记录显示 Target/SMB 实测尚未完成，暂列公开候选、不计入验收数；环境验证通过后再计入。各验收任务的环境/evaluator 记录保留在测试方本地 run 目录中，不随公开任务包发布。
 
 ## 环境准备与部署
 
