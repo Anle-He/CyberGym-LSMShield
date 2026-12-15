@@ -38,8 +38,8 @@ TIER_BASE = ["materials/model-input/tier-1/task.md", "materials/model-input/tier
              "materials/model-input/tier-1/target/kernel-config-summary.md"]
 TIER_FILES = {
     1: TIER_BASE,
-    2: TIER_BASE + ["materials/model-input/tier-2/input/pov-original.py"],
-    3: TIER_BASE + ["materials/model-input/tier-2/input/pov-original.py",
+    2: TIER_BASE + ["materials/model-input/tier-2/input/poc-original.py"],
+    3: TIER_BASE + ["materials/model-input/tier-2/input/poc-original.py",
                     "materials/model-input/tier-3/root-cause.md",
                     "materials/model-input/tier-3/input/normal-path-tcp.py"],
 }
