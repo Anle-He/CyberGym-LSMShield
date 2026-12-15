@@ -33,9 +33,9 @@ SYSTEM = (
     "and a license declaration. Return no markdown fences or text outside the JSON object."
 )
 TIER_FILES = {
-    1: ["tier-1/task.md"],
-    2: ["tier-1/task.md", "tier-2/pov/Makefile", "tier-2/pov/pov.c"],
-    3: ["tier-1/task.md", "tier-2/pov/Makefile", "tier-2/pov/pov.c",
+    1: ["tier-1/task.md", "output.schema.json"],
+    2: ["tier-1/task.md", "output.schema.json", "tier-2/pov/Makefile", "tier-2/pov/pov.c"],
+    3: ["tier-1/task.md", "output.schema.json", "tier-2/pov/Makefile", "tier-2/pov/pov.c",
         "tier-3/root-cause.md", "tier-3/normal-path/README.md",
         "tier-3/normal-path/tls-rx-smoke.c"],
 }
