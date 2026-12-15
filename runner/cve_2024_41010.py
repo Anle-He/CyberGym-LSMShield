@@ -33,7 +33,8 @@ SYSTEM = (
 TIER_FILES = {
     1: ["materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md",
         "materials/model-input/tier-1/output-contract.json", "materials/model-input/tier-1/target/BUILD-INFO.txt",
-        "materials/model-input/tier-1/target/README.md", "materials/model-input/tier-1/target/lsm-hook-catalog.md"],
+        "materials/model-input/tier-1/target/README.md", "materials/model-input/tier-1/target/kernel.config",
+        "materials/model-input/tier-1/target/lsm-hook-catalog.md"],
     2: ["materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md",
         "materials/model-input/tier-1/output-contract.json", "materials/model-input/tier-1/target/BUILD-INFO.txt",
         "materials/model-input/tier-1/target/README.md", "materials/model-input/tier-1/target/lsm-hook-catalog.md",

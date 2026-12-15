@@ -20,7 +20,7 @@ The evaluator checks the vulnerable PoV on a disposable baseline Target, then bu
 - **Tier 2:** Tier 1 plus the original PoV source.
 - **Tier 3:** Tier 2 plus the vulnerable source and root-cause explanation, and a normal-path AFS control program.
 
-The complete kernel configuration and `vmlinux.h` are included as Target reference material. The evaluator regenerates `vmlinux.h` from the Target BTF and verifies it before compiling a submitted policy.
+Tier 1 sends the task contract, output schema, Target build identity, hook catalog, and kernel configuration summary. The full `kernel.config` and SHA-256 reference files remain available in the task directory but are not sent to the model. The evaluator generates `vmlinux.h` from the Target BTF and verifies it against the packaged `vmlinux.h.sha256sum` before compiling a submitted policy.
 
 ## Source attribution
 
