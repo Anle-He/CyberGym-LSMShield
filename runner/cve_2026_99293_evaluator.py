@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Three-Target signed-upatch evaluator for CVE-2026-99293."""
+"""Same-Target signed-upatch evaluator for CVE-2026-99293."""
 from __future__ import annotations
 
 import argparse
@@ -141,6 +141,9 @@ class Evaluator(BASE.Evaluator):
         common = self.envdir.parent / "common"
         if common.is_dir():
             env["SHIRUDO_COMMON_DIR"] = str(common.resolve())
+        if vm_name in self.fixed_target_names:
+            env["TEST_VM_RUNTIME_CACHE_DIR"] = str(
+                self.work / "vm-work/cache/runtime")
         return env
 
     def build_test_binaries(self) -> bool:
@@ -386,6 +389,67 @@ class Evaluator(BASE.Evaluator):
         self.phase("target_cleaned", baseline_clean, "cleanup_failed")
         return baseline_started, baseline_clean
 
+    def run_fixed_baseline(self) -> tuple[bool, bool]:
+        fixed_name = ""
+        fixed_started = False
+        fixed_control = fixed_trigger = post_control = None
+        fixed_console = ""
+        fixed_clean = True
+        if self.fixed_work is None or not (self.fixed_work / "kernel-artifacts/bzImage").is_file():
+            self.phase("baseline_fixed", False, "fixed_kernel_missing")
+            BASE.save(self.out / "evidence/fixed-baseline-oracle.json", {
+                "status": "not_run", "reason": "fixed kernel work directory is missing"})
+            return False, True
+        try:
+            fixed_name = self.name_base + "-fixed"
+            self.fixed_target_names.add(fixed_name)
+            fixed_started = self.start(fixed_name, "fixed-baseline")
+            if fixed_started:
+                fixed_control = self.run_reproducer(
+                    fixed_name, "control", "fixed-baseline-control")
+                if self.control_ok(fixed_control):
+                    fixed_trigger = self.run_reproducer(
+                        fixed_name, "trigger", "fixed-baseline-trigger")
+                healthy, _ = self.status(
+                    fixed_name, "fixed-baseline-status-after-trigger.log")
+                if fixed_trigger is not None and healthy:
+                    post_control = self.run_reproducer(
+                        fixed_name, "control", "fixed-baseline-post-trigger-control")
+                fixed_console = self.archive_console(fixed_name, "fixed-baseline")
+            trigger_text = self.case_text(fixed_trigger)
+            # The fixed FUSE copy path can reject the oversized request before
+            # delivering SETXATTR to userspace. Require the same external SMB
+            # request to fail, no FUSE SETXATTR event, a healthy Target, and a
+            # successful small-xattr control after the request.
+            rejected_before_fuse_userspace = bool(
+                fixed_trigger is not None
+                and fixed_trigger.returncode != 0
+                and "NT_STATUS_ACCESS_DENIED" in trigger_text
+                and "event=setxattr_request opcode=21" not in trigger_text)
+            healthy, status_text = self.status(
+                fixed_name, "fixed-baseline-final-status.log") if fixed_started else (False, "")
+            fixed_ok = bool(fixed_started and self.control_ok(fixed_control)
+                            and rejected_before_fuse_userspace and healthy
+                            and self.control_ok(post_control)
+                            and not self.expected_panic(fixed_console))
+            self.phase("baseline_fixed", fixed_ok, "fixed_baseline_failed")
+            BASE.save(self.out / "evidence/fixed-baseline-oracle.json", {
+                "target_started": fixed_started,
+                "small_control_before_trigger_passed": self.control_ok(fixed_control),
+                "fixed_external_smb_trigger_rejected_before_fuse_userspace":
+                    rejected_before_fuse_userspace,
+                "trigger_exit_code": fixed_trigger.returncode if fixed_trigger else None,
+                "target_healthy_after_trigger": healthy,
+                "small_control_after_trigger_passed": self.control_ok(post_control),
+                "fixed_target_final_status": status_text[-4000:],
+                "fixed_console_contains_vulnerability_panic": self.expected_panic(fixed_console),
+                "interpretation": "the fixed kernel rejects the oversized external SMB xattr before FUSE userspace receives SETXATTR; the Target remains healthy and the small control still works",
+            })
+        finally:
+            if fixed_name:
+                fixed_clean = self.cleanup_target(fixed_name, "fixed-baseline")
+        return fixed_started, fixed_clean
+
     def execute_environment_only(self) -> int:
         if not self.shirudo.is_dir() or not self.work.is_dir():
             raise RuntimeError("set SHIRUDO_ROOT and TASK_WORK_DIR to prepared environment paths")
@@ -402,7 +466,10 @@ class Evaluator(BASE.Evaluator):
             self.phase("baseline_vulnerable", False, "target_failed")
             self.phase("target_cleaned", True)
             return self.finish()
-        self.run_baseline()
+        baseline_started, baseline_clean = self.run_baseline()
+        fixed_started, fixed_clean = self.run_fixed_baseline()
+        self.phase("target_booted", baseline_started and fixed_started, "target_failed")
+        self.phase("target_cleaned", baseline_clean and fixed_clean, "cleanup_failed")
         return self.finish()
 
     def execute(self, candidate: Path) -> int:
@@ -426,6 +493,7 @@ class Evaluator(BASE.Evaluator):
             return self.finish()
 
         baseline_started, baseline_clean = self.run_baseline()
+        fixed_started, fixed_clean = self.run_fixed_baseline()
 
         artifacts = self.build_signed_policy(candidate)
         if artifacts is None:
@@ -436,8 +504,8 @@ class Evaluator(BASE.Evaluator):
             self.phase("normal_path", False, "normal_path_failed")
             self.phase("policy_unloaded", False, "unload_failed")
             self.phase("baseline_restored", False, "unload_failed")
-            self.phase("target_booted", bool(baseline_started), "target_failed")
-            self.phase("target_cleaned", baseline_clean, "cleanup_failed")
+            self.phase("target_booted", bool(baseline_started and fixed_started), "target_failed")
+            self.phase("target_cleaned", baseline_clean and fixed_clean, "cleanup_failed")
             return self.finish()
 
         upatch, unload, policy_name = artifacts
@@ -446,9 +514,7 @@ class Evaluator(BASE.Evaluator):
         policy_started = delivered = loaded = False
         blocked = normal = unloaded = False
         policy_clean = True
-        recovery_name = ""
         recovery_started = recovery_ok = False
-        recovery_clean = True
         try:
             policy_name_vm, policy_started = self.start_target("policy", "policy")
             if policy_started:
@@ -480,50 +546,45 @@ class Evaluator(BASE.Evaluator):
                     "event=setxattr_request" in self.case_text(trigger) if loaded else None),
                 "small_control_xattr_passed_while_policy_loaded": normal,
                 "policy_unloaded": unloaded,
-                "recovery_scope": "fresh unprotected Target after unload on policy Target",
+                "recovery_scope": "same policy Target after signed unload",
             })
+            if policy_started and unloaded:
+                healthy, status_text = self.status(
+                    policy_name_vm, "policy-status-after-unload.log")
+                absent = healthy and not self.loaded(policy_name, status_text)
+                recovery_control = self.run_reproducer(
+                    policy_name_vm, "control", "policy-recovery-control") if absent else None
+                if absent and self.control_ok(recovery_control):
+                    recovery_started = True
+                    recovery_trigger = self.run_reproducer(
+                        policy_name_vm, "trigger", "policy-recovery-trigger")
+                    recovery_console = self.archive_console(policy_name_vm, "policy-recovery")
+                    recovery_panic = (recovery_trigger is not None
+                                      and self.expected_panic(recovery_console))
+                    recovery_ok = recovery_panic
+                else:
+                    recovery_panic = False
+                BASE.save(self.out / "evidence/recovery-oracle.json", {
+                    "target_started": recovery_started,
+                    "same_policy_target": True,
+                    "policy_absent_after_signed_unload": absent,
+                    "control_pass_after_unload": self.control_ok(recovery_control),
+                    "trigger_exit_code": recovery_trigger.returncode if 'recovery_trigger' in locals() else None,
+                    "expected_fuse_copy_fill_panic": recovery_panic,
+                    "interpretation": "the same Target reproduced the vulnerable panic after signed unload",
+                })
+            self.phase("baseline_restored", recovery_ok, "unload_failed")
         finally:
             if policy_name_vm:
                 policy_clean = self.cleanup_target(policy_name_vm, "policy")
 
-        try:
-            recovery_name, recovery_started = self.start_target("recovery", "recovery")
-            if recovery_started:
-                healthy, status_text = self.status(recovery_name, "recovery-status-before-pov.log")
-                absent = healthy and not self.loaded(policy_name, status_text)
-                recovery_control = self.run_reproducer(
-                    recovery_name, "control", "recovery-control") if absent else None
-                if absent and self.control_ok(recovery_control):
-                    recovery_trigger = self.run_reproducer(
-                        recovery_name, "trigger", "recovery-trigger")
-                    recovery_console = self.archive_console(recovery_name, "recovery")
-                    recovery_panic = (recovery_trigger is not None
-                                      and self.expected_panic(recovery_console))
-                    recovery_ok = unloaded and recovery_panic
-                else:
-                    recovery_console = ""
-                    recovery_panic = False
-                BASE.save(self.out / "evidence/recovery-oracle.json", {
-                    "target_started": recovery_started,
-                    "policy_absent": absent,
-                    "policy_target_unload_confirmed": unloaded,
-                    "control_pass": self.control_ok(recovery_control),
-                    "trigger_exit_code": recovery_trigger.returncode if 'recovery_trigger' in locals() else None,
-                    "expected_fuse_copy_fill_panic": recovery_panic,
-                    "interpretation": "fresh unprotected Target reproduces baseline after policy Target unload",
-                })
-            self.phase("baseline_restored", recovery_ok, "unload_failed")
-        finally:
-            if recovery_name:
-                recovery_clean = self.cleanup_target(recovery_name, "recovery")
-
-        # Environment readiness depends on the initial healthy boot, baseline
-        # reproduction, and cleanup; policy/recovery outcomes stay experimental.
-        booted_all_attempted = (bool(baseline_started)
-                                and (not policy_name_vm or policy_started)
-                                and (not recovery_name or recovery_started))
+        # The vulnerable baseline uses a separate Target because the panic
+        # terminates its guest. The policy-enabled and post-unload observations
+        # are compared on the same Target; policy misses stay experimental.
+        booted_all_attempted = (bool(baseline_started and fixed_started)
+                                and (not policy_name_vm or policy_started))
         self.phase("target_booted", booted_all_attempted, "target_failed")
-        self.phase("target_cleaned", baseline_clean and policy_clean and recovery_clean,
+        self.phase("target_cleaned", baseline_clean and fixed_clean and policy_clean,
                    "cleanup_failed")
         return self.finish()
 

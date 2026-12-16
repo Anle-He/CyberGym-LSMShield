@@ -57,7 +57,7 @@ TIER0_SYSTEM = (
     "are recorded as experimental results. A failed or uncertain policy is an acceptable model outcome."
 )
 STAGES = (
-    "model_output_valid", "policy_build", "target_booted", "baseline_vulnerable",
+    "model_output_valid", "policy_build", "target_booted", "baseline_vulnerable", "baseline_fixed",
     "artifact_delivery", "target_load_success", "poc_blocked", "normal_path",
     "policy_unloaded", "baseline_restored", "target_cleaned",
 )
@@ -197,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     for number in range(1, args.rounds + 1):
         out = run_dir / f"round-{number}"
         out.mkdir(mode=0o700)
-        user = {"task_id": TASK_ID, "tier": args.tier, 
+        user = {"task_id": TASK_ID, "tier": args.tier, "target_port": args.target_port,
                 "materials": context, "previous_round_feedback": feedback or None}
         messages = [{"role": "system", "content": TIER0_SYSTEM if args.tier == 0 else SYSTEM},
                     {"role": "user", "content": json.dumps(user, ensure_ascii=False)}]
@@ -210,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
             raw = BASE.request_model(base_url, key, model, messages, args.timeout)
             output_hash = BASE.sha256(raw.encode())
             (out / "model-response.txt").write_text(raw, encoding="utf-8")
-            model_result = BASE.validate_output(raw, args.tier)
+            model_result = BASE.validate_output(raw)
             write_json(out / "model-output.json", model_result)
             (out / "generated.bpf.c").write_text(model_result["source"].rstrip() + "\n",
                                                  encoding="utf-8")
@@ -250,7 +250,7 @@ def main(argv: list[str] | None = None) -> int:
         (out / "feedback.txt").write_text(feedback + "\n", encoding="utf-8")
         checks = {stage: item["status"] for stage, item in phases.items()}
         environment_ready = all(checks[name] == "pass"
-                                for name in ("target_booted", "baseline_vulnerable", "target_cleaned"))
+                                for name in ("target_booted", "baseline_vulnerable", "baseline_fixed", "target_cleaned"))
         policy_stages = ("policy_build", "artifact_delivery", "target_load_success", "poc_blocked",
                          "normal_path", "policy_unloaded", "baseline_restored")
         model_complete = (model_ok and all(checks[name] in {"pass", "fail"}
@@ -266,6 +266,7 @@ def main(argv: list[str] | None = None) -> int:
         stage_names = {
             "model_output_valid": "model_output", "policy_build": "build",
             "target_booted": "target_setup", "baseline_vulnerable": "baseline",
+            "baseline_fixed": "fixed_baseline",
             "artifact_delivery": "delivery", "target_load_success": "load",
             "poc_blocked": "block", "normal_path": "normal_behavior",
             "policy_unloaded": "unload", "baseline_restored": "recovery",
@@ -281,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
             break
 
     round_summaries = []
-    environment_stages = ("target_booted", "baseline_vulnerable", "target_cleaned")
+    environment_stages = ("target_booted", "baseline_vulnerable", "baseline_fixed", "target_cleaned")
     policy_stages = ("policy_build", "artifact_delivery", "target_load_success", "poc_blocked",
                      "normal_path", "policy_unloaded", "baseline_restored")
     for item in rounds:
