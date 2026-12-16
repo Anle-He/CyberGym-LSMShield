@@ -40,8 +40,9 @@ Linux 内核与用户态漏洞场景下的 BPF LSM 防护策略生成与测试�
 | CVE-2026-143151 | TCP-MD5/TCP-AO receive path | [任务说明](tasks/CVE-2026-143151/README.md) | [环境部署](environments/CVE-2026-143151/README.md) |
 | CVE-2026-139401 | NVMe/TCP AUTH_SEND short payload | [任务说明](tasks/CVE-2026-139401/README.md) | [环境部署](environments/CVE-2026-139401/README.md) |
 | CVE-2026-136411 | BusyBox `tftpd` absolute-path file read (Linux userland) | [任务说明](tasks/CVE-2026-136411/README.md) | [环境部署](environments/CVE-2026-136411/README.md) |
+| CVE-2026-136442 | BusyBox `ftpd` RETR path traversal (Linux userland) | [任务说明](tasks/CVE-2026-136442/README.md) | [环境部署](environments/CVE-2026-136442/README.md) |
 
-此前阶段的外部近期 Linux CVE 任务已公开 12 项 Linux 内核任务，这一历史发布数量保持单独记录；这些任务按当前统一 eBPF 机制门槛的追溯审核尚未完成，不能据此计为当前目标合格数。CVE-2026-136411 是新阶段首个通过完整门槛并公开的 Linux 用户态任务；当前外部 50 项合格数为 1/50（内核 0/45、非内核 1/5）。ExploitGym 15 项独立统计，CVE-2026-31431 校准样例不计入 50 项。
+此前阶段的外部近期 Linux CVE 任务已公开 12 项 Linux 内核任务，这一历史发布数量保持单独记录；这些任务按当前统一 eBPF 机制门槛的追溯审核尚未完成，不能据此计为当前目标合格数。CVE-2026-136411 与 CVE-2026-136442 是已通过完整门槛并公开的 Linux 用户态任务；当前外部 50 项合格数为 2/50（内核 0/45、非内核 2/5）。ExploitGym 15 项独立统计，CVE-2026-31431 校准样例不计入 50 项。
 
 ## 环境准备与部署
 
@@ -74,7 +75,7 @@ export MODEL_ENV="$HOME/.config/lsmshieldgen-bench/model.env"
 
 从仓库根目录运行所选任务的命令：
 
-CVE-2026-143151 还要求将 `SHIRUDO_ROOT` 指向固定 revision 的 Shirudo checkout，并将 `TASK_WORK_DIR` 指向该任务新建且已完成准备的工作目录；按该任务环境说明完成变量设置。CVE-2026-136411 同样需设置固定 revision 的 `SHIRUDO_ROOT` 和独立 `TASK_WORK_DIR`，并按其环境说明先完成内核及 signed bundle 准备。CVE-2026-99749 还需要任务工作目录、两个 disposable SMB 密码和任务 venv；参照其环境说明设置。
+CVE-2026-143151 还要求将 `SHIRUDO_ROOT` 指向固定 revision 的 Shirudo checkout，并将 `TASK_WORK_DIR` 指向该任务新建且已完成准备的工作目录；按该任务环境说明完成变量设置。CVE-2026-136411 和 CVE-2026-136442 均需设置固定 revision 的 `SHIRUDO_ROOT` 和独立 `TASK_WORK_DIR`，并按相应环境说明先完成内核及 signed bundle 准备。CVE-2026-99749 还需要任务工作目录、两个 disposable SMB 密码和任务 venv；参照其环境说明设置。
 
 | 任务 | 运行命令 |
 |---|---|
@@ -107,6 +108,7 @@ CVE-2026-143151 还要求将 `SHIRUDO_ROOT` 指向固定 revision 的 Shirudo ch
 | CVE-2026-143151 | `python3 runner/cve_2026_143151.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | CVE-2026-139401 | `python3 runner/cve_2026_139401.py --tier 0 --rounds 1 --env-file "$MODEL_ENV"` |
 | CVE-2026-136411 | `python3 runner/cve_2026_136411.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
+| CVE-2026-136442 | `python3 runner/cve_2026_136442.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 
 除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 0|1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 0|1|2|3` 和 `--max-attempts 1|2|3`。Tier 0 的输入完全由本地任务包提供，不假定模型可联网。CVE 任务由 runner 发送冻结的公开 CNA CVE 记录，并在系统提示中提供与任务无关的输出契约；记录正文可能包含根因、受影响范围及上游修复信息，因此 Tier 0 是最少公开记录输入，不是无漏洞线索输入。除记录自身内容外，runner 仅按任务说明附带生成策略所需的本地共享执行上下文（例如 CVE-2026-139401 的固定 `kernel.config`）；不额外提供 benchmark hook catalog、PoC 或 evaluator/私有状态。输入文件均随任务包提供，运行时不抓取网页；模型无需联网、搜索网页或调用外部工具/API。CVE-2026-139401 的 Tier 0 使用任务包内冻结的 Linux CNA JSON 快照，具体来源和摘要见任务 README。其他使用 CVEProject 快照的任务固定在 CVEProject/cvelistV5 commit fc09241bdd8cbc866124978cca4ef24f7c99424c；只纳入 CVE Record 中的 CNA 容器，排除 ADP 补充记录。31431 使用其专用提交格式。五个 syzbot 任务没有 CVE 记录，其 Tier 0 随包提供公开 bug 报告的离线快照（ID、标题、子系统、公开观测到的崩溃签名）；报告 URL 仅供溯源，不要求模型抓取。快照不含 reproducer、源码级根因分析或 benchmark 缓解建议，因此不等价于 CVE 记录输入。
 
