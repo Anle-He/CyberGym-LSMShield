@@ -252,8 +252,9 @@ def main(argv: list[str] | None = None) -> int:
                     "phases": {name: {"status": "not_run",
                                       "reason": "independent_baseline_not_ready"}
                                for name in ("policy_target", "policy_seed", "policy_build_sign",
-                                            "policy_load", "policy_alias_effect",
-                                            "policy_normal_control", "policy_unload", "policy_cleanup")},
+                                            "policy_load", "policy_existing_stream_effect",
+                                            "policy_normal_control", "policy_unload", "policy_recovery",
+                                            "policy_cleanup")},
                 }
         except Exception as exc:
             write_json(out / "error.json", {"error_type": type(exc).__name__})
