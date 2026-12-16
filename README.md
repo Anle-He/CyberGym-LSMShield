@@ -104,7 +104,7 @@ CVE-2026-143151 还要求将 `SHIRUDO_ROOT` 指向固定 revision 的 Shirudo ch
 | CVE-2026-99749 | `"$TASK_WORK_DIR/evaluator-venv/bin/python" runner/cve_2026_99749.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | CVE-2026-143151 | `python3 runner/cve_2026_143151.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 
-除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 1|2|3` 和 `--max-attempts 1|2|3`。Tier 1 提供漏洞与 Target 基础材料，Tier 2 加入原始 PoC，Tier 3 再加入根因和正常路径材料。
+除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 0|1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 0|1|2|3` 和 `--max-attempts 1|2|3`。Tier 0 的漏洞上下文只来自冻结的公开 CNA CVE 记录；runner 提供与漏洞线索无关的输出契约（31431 沿用其专用提交格式），不提供逐题 hook、Target 配置、PoC 或缓解线索。Tier 1–3 保留现有输入和 runner 行为。五个 syzbot 任务没有 CVE 记录，因此其 Tier 0 只标识公开 bug ID 和报告链接，不能视为等价的 CVE 记录。CVE 快照固定在 CVEProject/cvelistV5 commit fc09241bdd8cbc866124978cca4ef24f7c99424c；只纳入 CVE Record 中的 CNA 容器，排除 ADP 补充记录。
 
 每轮的模型请求、策略和阶段日志写入本地 `runs/<CVE>/<run-id>/`。后续轮次只收到阶段通过/失败和简短原因。实验完成后，可汇总已有 run：
 

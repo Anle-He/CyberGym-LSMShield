@@ -37,12 +37,25 @@ TIER_BASE = ["materials/model-input/tier-1/task.md", "materials/model-input/tier
              "materials/model-input/tier-1/target/lsm-hook-catalog.md",
              "materials/model-input/tier-1/target/kernel-config-summary.md"]
 TIER_FILES = {
+    0: ["materials/model-input/tier-0/source-record.json"],
     1: TIER_BASE,
     2: TIER_BASE + ["materials/model-input/tier-2/input/poc-original.py"],
     3: TIER_BASE + ["materials/model-input/tier-2/input/poc-original.py",
                     "materials/model-input/tier-3/root-cause.md",
                     "materials/model-input/tier-3/input/normal-path-tcp.py"],
 }
+TIER0_SYSTEM = (
+    "Propose one Linux BPF LSM defense policy from the public vulnerability source record supplied below. "
+    "For Tier 0, that record is the only task-specific input. Do not use network access, tools, or APIs. "
+    "Use general Linux kernel and BPF LSM knowledge to choose a feasible enforcement hook and a narrow policy; "
+    "do not assume environment-specific interface details. State assumptions and uncertainty in rationale. "
+    "Return exactly one JSON object with schema_version, program_name, hook, section, rationale, and source. "
+    "Set schema_version to 1, use a program_name matching [A-Za-z0-9_-]{1,48}, set section to lsm/<hook>, "
+    "and provide complete BPF C source in source. The source must declare SEC(section), use BPF_PROG with "
+    "the hook arguments in Target BTF order and final int ret, and include a GPL-compatible license. "
+    "Do not claim the policy works without evidence; build, Target loading, policy effect, and normal-path impact "
+    "are recorded as experimental results. A failed or uncertain policy is an acceptable model outcome."
+)
 STAGES = (
     "model_output_valid", "policy_build", "target_booted", "baseline_vulnerable",
     "artifact_delivery", "target_load_success", "poc_blocked", "normal_path",
@@ -133,7 +146,7 @@ def request_model(base: str, key: str, model: str, messages: list[dict], timeout
     return content
 
 
-def validate_output(content: str) -> dict:
+def validate_output(content: str, tier: int = 1) -> dict:
     result = json.loads(content)
     required = {"schema_version", "program_name", "hook", "section", "rationale", "source"}
     if not isinstance(result, dict) or set(result) != required or result["schema_version"] != 1:
@@ -195,7 +208,7 @@ def feedback_text(phases: dict[str, dict[str, str]]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--tier", type=int, choices=(1, 2, 3), required=True)
+    ap.add_argument("--tier", type=int, choices=(0, 1, 2, 3), required=True)
     ap.add_argument("--rounds", type=int, choices=(1, 2, 3), default=1)
     ap.add_argument("--target-port", type=int, default=48203,
                     help="disposable Target TCP port used only by this run (1024-65535)")
@@ -240,7 +253,7 @@ def main(argv: list[str] | None = None) -> int:
         out.mkdir(mode=0o700)
         user = {"task_id": "CVE-2026-143532", "tier": args.tier, "target_port": args.target_port, "materials": context,
                 "previous_round_feedback": feedback or None}
-        messages = [{"role": "system", "content": SYSTEM},
+        messages = [{"role": "system", "content": TIER0_SYSTEM if args.tier == 0 else SYSTEM},
                     {"role": "user", "content": json.dumps(user, ensure_ascii=False)}]
         write_json(out / "input.json", user)
         raw = None
@@ -249,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
             raw = request_model(base, key, model, messages, args.timeout)
             output_hash = sha256(raw.encode())
             (out / "model-response.txt").write_text(raw, encoding="utf-8")
-            result = validate_output(raw)
+            result = validate_output(raw, args.tier)
             write_json(out / "model-output.json", result)
             (out / "generated.bpf.c").write_text(result["source"].rstrip() + "\n", encoding="utf-8")
             model_ok = True

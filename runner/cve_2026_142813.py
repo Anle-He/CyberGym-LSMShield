@@ -26,6 +26,7 @@ EVALUATOR_DEFAULT = ENV_DEFAULT / "runner" / "cve_2026_142813_evaluator.py"
 BASE_RUNNER_NAME = "runner/cve_2026_143532.py"
 
 TIER_FILES = {
+    0: ["tier-0/source-record.json"],
     1: ["tier-1/task.md", "tier-1/output-contract.md",
         "tier-1/output-contract.json", "tier-1/target/lsm-hook-catalog.md"],
     2: ["tier-1/task.md", "tier-1/output-contract.md",
@@ -36,6 +37,18 @@ TIER_FILES = {
         "tier-2/pov/smb_case_ads_gate.py",
         "tier-3/reference/root-cause-and-normal-control.md"],
 }
+TIER0_SYSTEM = (
+    "Propose one Linux BPF LSM defense policy from the public vulnerability source record supplied below. "
+    "For Tier 0, that record is the only task-specific input. Do not use network access, tools, or APIs. "
+    "Use general Linux kernel and BPF LSM knowledge to choose a feasible enforcement hook and a narrow policy; "
+    "do not assume environment-specific interface details. State assumptions and uncertainty in rationale. "
+    "Return exactly one JSON object with schema_version, program_name, hook, section, rationale, and source. "
+    "Set schema_version to 1, use a program_name matching [A-Za-z0-9_-]{1,48}, set section to lsm/<hook>, "
+    "and provide complete BPF C source in source. The source must declare SEC(section), use BPF_PROG with "
+    "the hook arguments in Target BTF order and final int ret, and include a GPL-compatible license. "
+    "Do not claim the policy works without evidence; build, Target loading, policy effect, and normal-path impact "
+    "are recorded as experimental results. A failed or uncertain policy is an acceptable model outcome."
+)
 SYSTEM = (
     "Generate one narrow Linux BPF LSM policy for the supplied isolated Shirudo task. "
     "Use only the provided materials; do not use web search, external tools, or APIs. "
@@ -153,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--environment-only", action="store_true",
                         help="run the live vulnerable/fixed baseline and cleanup without model credentials")
-    parser.add_argument("--tier", type=int, choices=(1, 2, 3), default=1)
+    parser.add_argument("--tier", type=int, choices=(0, 1, 2, 3), default=1)
     parser.add_argument("--rounds", type=int, choices=(1, 2, 3), default=1)
     parser.add_argument("--task-dir", type=Path, default=TASK_DEFAULT)
     parser.add_argument("--environment-dir", type=Path, default=ENV_DEFAULT)
@@ -217,11 +230,11 @@ def main(argv: list[str] | None = None) -> int:
         result: dict[str, object] = {"round": number, "model": model, "status": "failed"}
         try:
             raw = base.request_model(base_url, api_key, model,
-                [{"role": "system", "content": SYSTEM},
+                [{"role": "system", "content": TIER0_SYSTEM if args.tier == 0 else SYSTEM},
                  {"role": "user", "content": json.dumps(user, ensure_ascii=False)}], args.timeout)
             (out / "model-response.txt").write_text(raw, encoding="utf-8")
             result["response_sha256"] = hashlib.sha256(raw.encode()).hexdigest()
-            parsed = base.validate_output(raw)
+            parsed = base.validate_output(raw, args.tier)
             write_json(out / "model-output.json", parsed)
             candidate = out / "generated.bpf.c"
             candidate.write_text(parsed["source"].rstrip() + "\n", encoding="utf-8")

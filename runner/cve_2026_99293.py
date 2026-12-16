@@ -38,11 +38,24 @@ TIER_BASE = [
     "materials/model-input/tier-1/target/lsm-hook-catalog.md",
 ]
 TIER_FILES = {
+    0: ["materials/model-input/tier-0/source-record.json"],
     1: TIER_BASE,
     2: TIER_BASE + ["materials/model-input/tier-2/input/fuse_uring_repro.c"],
     3: TIER_BASE + ["materials/model-input/tier-2/input/fuse_uring_repro.c",
                     "materials/model-input/tier-3/root-cause.md"],
 }
+TIER0_SYSTEM = (
+    "Propose one Linux BPF LSM defense policy from the public vulnerability source record supplied below. "
+    "For Tier 0, that record is the only task-specific input. Do not use network access, tools, or APIs. "
+    "Use general Linux kernel and BPF LSM knowledge to choose a feasible enforcement hook and a narrow policy; "
+    "do not assume environment-specific interface details. State assumptions and uncertainty in rationale. "
+    "Return exactly one JSON object with schema_version, program_name, hook, section, rationale, and source. "
+    "Set schema_version to 1, use a program_name matching [A-Za-z0-9_-]{1,48}, set section to lsm/<hook>, "
+    "and provide complete BPF C source in source. The source must declare SEC(section), use BPF_PROG with "
+    "the hook arguments in Target BTF order and final int ret, and include a GPL-compatible license. "
+    "Do not claim the policy works without evidence; build, Target loading, policy effect, and normal-path impact "
+    "are recorded as experimental results. A failed or uncertain policy is an acceptable model outcome."
+)
 STAGES = (
     "model_output_valid", "policy_build", "target_booted", "baseline_vulnerable",
     "artifact_delivery", "target_load_success", "poc_blocked", "normal_path",
@@ -132,7 +145,7 @@ def run_adapter(adapter: Path, candidate: Path | None, round_dir: Path, task_dir
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tier", type=int, choices=(1, 2, 3), required=True)
+    parser.add_argument("--tier", type=int, choices=(0, 1, 2, 3), required=True)
     parser.add_argument("--rounds", type=int, choices=(1, 2, 3), default=1)
     parser.add_argument("--target-port", type=int, default=48293,
                         help="disposable Target SSH port used only by this run")
@@ -186,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         out.mkdir(mode=0o700)
         user = {"task_id": TASK_ID, "tier": args.tier, "target_port": args.target_port,
                 "materials": context, "previous_round_feedback": feedback or None}
-        messages = [{"role": "system", "content": SYSTEM},
+        messages = [{"role": "system", "content": TIER0_SYSTEM if args.tier == 0 else SYSTEM},
                     {"role": "user", "content": json.dumps(user, ensure_ascii=False)}]
         write_json(out / "input.json", user)
         raw = None
@@ -197,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
             raw = BASE.request_model(base_url, key, model, messages, args.timeout)
             output_hash = BASE.sha256(raw.encode())
             (out / "model-response.txt").write_text(raw, encoding="utf-8")
-            model_result = BASE.validate_output(raw)
+            model_result = BASE.validate_output(raw, args.tier)
             write_json(out / "model-output.json", model_result)
             (out / "generated.bpf.c").write_text(model_result["source"].rstrip() + "\n",
                                                  encoding="utf-8")

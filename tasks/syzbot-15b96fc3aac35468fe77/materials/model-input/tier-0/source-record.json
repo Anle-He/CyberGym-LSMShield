@@ -1,0 +1,9 @@
+{
+  "record_type": "SYZBOT_PUBLIC_BUG_REFERENCE",
+  "identifier": "15b96fc3aac35468fe77",
+  "cve_id": null,
+  "cve_record_status": "not_assigned",
+  "title": "general protection fault in drr_qlen_notify",
+  "public_report_url": "https://syzkaller.appspot.com/bug?extid=15b96fc3aac35468fe77",
+  "note": "No CVE record is assigned. This Tier 0 entry contains only the public bug identity and link, with no analyst-authored root cause, reproducer, hook, or environment details."
+}

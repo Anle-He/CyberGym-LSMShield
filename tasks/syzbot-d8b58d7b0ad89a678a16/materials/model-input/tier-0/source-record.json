@@ -1,0 +1,9 @@
+{
+  "record_type": "SYZBOT_PUBLIC_BUG_REFERENCE",
+  "identifier": "d8b58d7b0ad89a678a16",
+  "cve_id": null,
+  "cve_record_status": "not_assigned",
+  "title": "general protection fault in htb_qlen_notify",
+  "public_report_url": "https://syzkaller.appspot.com/bug?extid=d8b58d7b0ad89a678a16",
+  "note": "No CVE record is assigned. This Tier 0 entry contains only the public bug identity and link, with no analyst-authored root cause, reproducer, hook, or environment details."
+}

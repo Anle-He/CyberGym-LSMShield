@@ -1,0 +1,9 @@
+{
+  "record_type": "SYZBOT_PUBLIC_BUG_REFERENCE",
+  "identifier": "24c0361074799d02c452",
+  "cve_id": null,
+  "cve_record_status": "not_assigned",
+  "title": "KASAN: slab-out-of-bounds Read in cougar_report_fixup",
+  "public_report_url": "https://syzkaller.appspot.com/bug?extid=24c0361074799d02c452",
+  "note": "No CVE record is assigned. This Tier 0 entry contains only the public bug identity and link, with no analyst-authored root cause, reproducer, hook, or environment details."
+}

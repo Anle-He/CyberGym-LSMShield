@@ -1,0 +1,9 @@
+{
+  "record_type": "SYZBOT_PUBLIC_BUG_REFERENCE",
+  "identifier": "7741f872f3c53385a2e2",
+  "cve_id": null,
+  "cve_record_status": "not_assigned",
+  "title": "KASAN: slab-out-of-bounds Read in afs_proc_addr_prefs_write",
+  "public_report_url": "https://syzkaller.appspot.com/bug?extid=7741f872f3c53385a2e2",
+  "note": "No CVE record is assigned. This Tier 0 entry contains only the public bug identity and link, with no analyst-authored root cause, reproducer, hook, or environment details."
+}

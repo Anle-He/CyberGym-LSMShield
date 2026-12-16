@@ -1,0 +1,9 @@
+{
+  "record_type": "SYZBOT_PUBLIC_BUG_REFERENCE",
+  "identifier": "365005005522b70a36f2",
+  "cve_id": null,
+  "cve_record_status": "not_assigned",
+  "title": "KASAN: vmalloc-out-of-bounds Write in tpg_fill_plane_buffer",
+  "public_report_url": "https://syzkaller.appspot.com/bug?extid=365005005522b70a36f2",
+  "note": "No CVE record is assigned. This Tier 0 entry contains only the public bug identity and link, with no analyst-authored root cause, reproducer, hook, or environment details."
+}

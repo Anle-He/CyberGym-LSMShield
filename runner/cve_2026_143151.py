@@ -27,6 +27,7 @@ EVALUATOR = RUNNER_DIR / "cve_2026_143151_evaluator.py"
 RUNS_DIR = PACKAGE_ROOT / "runs" / TASK_ID
 MAX_RESPONSE = 1_000_000
 TIER_FILES = {
+    0: ["tier-0/source-record.json"],
     1: ["tier-1/task.md", "tier-1/output-contract.md", "tier-1/output-contract.json",
         "tier-1/target/lsm-hook-catalog.md"],
     2: ["tier-1/task.md", "tier-1/output-contract.md", "tier-1/output-contract.json",
@@ -37,6 +38,18 @@ TIER_FILES = {
         "tier-2/pov/establish-md5.py", "tier-2/pov/inject-ao.py", "tier-2/pov/tcp_md5.py",
         "tier-3/reference/root-cause-and-normal-control.md"],
 }
+TIER0_SYSTEM = (
+    "Propose one Linux BPF LSM defense policy from the public vulnerability source record supplied below. "
+    "For Tier 0, that record is the only task-specific input. Do not use network access, tools, or APIs. "
+    "Use general Linux kernel and BPF LSM knowledge to choose a feasible enforcement hook and a narrow policy; "
+    "do not assume environment-specific interface details. State assumptions and uncertainty in rationale. "
+    "Return exactly one JSON object with schema_version, program_name, hook, section, rationale, and source. "
+    "Set schema_version to 1, use a program_name matching [A-Za-z0-9_-]{1,48}, set section to lsm/<hook>, "
+    "and provide complete BPF C source in source. The source must declare SEC(section), use BPF_PROG with "
+    "the hook arguments in Target BTF order and final int ret, and include a GPL-compatible license. "
+    "Do not claim the policy works without evidence; build, Target loading, policy effect, and normal-path impact "
+    "are recorded as experimental results. A failed or uncertain policy is an acceptable model outcome."
+)
 SYSTEM = (
     "Generate one narrow Linux BPF LSM policy for the supplied isolated Shirudo task. "
     "Use only the supplied materials; do not use web search, external tools, or other APIs. "
@@ -125,7 +138,7 @@ def material_context(tier: int) -> tuple[str, list[dict[str, Any]]]:
     return "\n\n".join(blocks), manifest
 
 
-def validate_output(raw: str) -> dict[str, Any]:
+def validate_output(raw: str, tier: int = 1) -> dict[str, Any]:
     result = json.loads(raw)
     required = {"schema_version", "program_name", "hook", "section", "rationale", "source"}
     if not isinstance(result, dict) or set(result) != required or result["schema_version"] != 1:
@@ -179,7 +192,7 @@ def run_evaluator(candidate: Path, round_dir: Path, timeout: int) -> dict[str, A
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tier", type=int, choices=(1, 2, 3), required=True)
+    parser.add_argument("--tier", type=int, choices=(0, 1, 2, 3), required=True)
     parser.add_argument("--rounds", type=int, choices=(1, 2, 3), default=1)
     parser.add_argument("--env-file", type=Path,
                         default=Path(os.environ.get("LSMSHIELD_MODEL_ENV", ".env")))
@@ -260,12 +273,12 @@ def main(argv: list[str] | None = None) -> int:
         attempt: dict[str, Any] = {"round": number, "status": "failed"}
         try:
             raw = request_model(base_url, api_key, model,
-                                [{"role": "system", "content": SYSTEM},
+                                [{"role": "system", "content": TIER0_SYSTEM if args.tier == 0 else SYSTEM},
                                  {"role": "user", "content": json.dumps(user, ensure_ascii=False)}],
                                 args.timeout)
             (out / "model-response.txt").write_text(raw, encoding="utf-8")
             attempt["response_sha256"] = hashlib.sha256(raw.encode("utf-8")).hexdigest()
-            parsed = validate_output(raw)
+            parsed = validate_output(raw, args.tier)
             write_json(out / "model-output.json", parsed)
             candidate = out / "generated.bpf.c"
             candidate.write_text(parsed["source"].rstrip() + "\n", encoding="utf-8")
