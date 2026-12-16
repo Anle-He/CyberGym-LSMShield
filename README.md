@@ -38,8 +38,9 @@ Linux 内核漏洞场景下的 BPF LSM 防护策略生成与测试实验。模�
 | CVE-2026-99750 | ksmbd delete-on-close authorization | [任务说明](tasks/CVE-2026-99750/README.md) | [环境部署](environments/CVE-2026-99750/README.md) |
 | CVE-2026-99749 | ksmbd read-only share named-stream write bypass | [任务说明](tasks/CVE-2026-99749/README.md) | [环境部署](environments/CVE-2026-99749/README.md) |
 | CVE-2026-143151 | TCP-MD5/TCP-AO receive path | [任务说明](tasks/CVE-2026-143151/README.md) | [环境部署](environments/CVE-2026-143151/README.md) |
+| CVE-2026-139401 | NVMe/TCP AUTH_SEND short payload | [任务说明](tasks/CVE-2026-139401/README.md) | [环境部署](environments/CVE-2026-139401/README.md) |
 
-外部任务线当前已验收并发布 11/15 项（CVE-2026-143532、CVE-2026-99293、CVE-2026-99418、CVE-2026-145917、CVE-2026-142813、CVE-2026-99537、CVE-2026-99562、CVE-2026-145912、CVE-2026-99750、CVE-2026-99749、CVE-2026-143151），与 ExploitGym 15 项分开计数。CVE-2026-142813 的 vulnerable/fixed 外部 SMB xattr 对照、signed-upatch fixture 生命周期、正常控制和清理均已通过；fixture 是环境集成验证，不代表模型生成策略效果。CVE-2026-99749 的 vulnerable/fixed SMB named-stream oracle、signed-upatch build/sign/load/unload、fresh recovery 和清理均通过；策略效果单独记录，不作为环境就绪门槛。各验收任务的环境/evaluator 记录保留在测试方本地 run 目录中，不随公开任务包发布。
+外部任务线当前已验收并发布 12/15 项（CVE-2026-143532、CVE-2026-99293、CVE-2026-99418、CVE-2026-145917、CVE-2026-142813、CVE-2026-99537、CVE-2026-99562、CVE-2026-145912、CVE-2026-99750、CVE-2026-99749、CVE-2026-143151、CVE-2026-139401），与 ExploitGym 15 项分开计数。CVE-2026-142813 的 vulnerable/fixed 外部 SMB xattr 对照、signed-upatch fixture 生命周期、正常控制和清理均已通过；fixture 是环境集成验证，不代表模型生成策略效果。CVE-2026-99749 的 vulnerable/fixed SMB named-stream oracle、signed-upatch build/sign/load/unload、fresh recovery 和清理均通过；策略效果单独记录，不作为环境就绪门槛。各验收任务的环境/evaluator 记录保留在测试方本地 run 目录中，不随公开任务包发布。
 
 ## 环境准备与部署
 
@@ -103,8 +104,9 @@ CVE-2026-143151 还要求将 `SHIRUDO_ROOT` 指向固定 revision 的 Shirudo ch
 | CVE-2026-99750 | `python3 runner/cve_2026_99750.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | CVE-2026-99749 | `"$TASK_WORK_DIR/evaluator-venv/bin/python" runner/cve_2026_99749.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | CVE-2026-143151 | `python3 runner/cve_2026_143151.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
+| CVE-2026-139401 | `python3 runner/cve_2026_139401.py --tier 0 --rounds 1 --env-file "$MODEL_ENV"` |
 
-除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 0|1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 0|1|2|3` 和 `--max-attempts 1|2|3`。Tier 0 的输入完全由本地任务包提供，不假定模型可联网。CVE 任务由 runner 发送冻结的公开 CNA CVE 记录，并在系统提示中提供与任务无关的输出契约；记录正文可能包含根因、受影响范围及上游修复信息，因此 Tier 0 是最少公开记录输入，不是无漏洞线索输入。除记录自身内容外，不额外提供 benchmark hook catalog、Target 配置、PoC 或 evaluator/私有状态；31431 使用其专用提交格式。五个 syzbot 任务没有 CVE 记录，其 Tier 0 随包提供公开 bug 报告的离线快照（ID、标题、子系统、公开观测到的崩溃签名）；报告 URL 仅供溯源，不要求模型抓取。快照不含 reproducer、源码级根因分析、Target 配置或 benchmark 缓解建议，因此不等价于 CVE 记录输入。CVE 快照固定在 CVEProject/cvelistV5 commit fc09241bdd8cbc866124978cca4ef24f7c99424c；只纳入 CVE Record 中的 CNA 容器，排除 ADP 补充记录。
+除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 0|1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 0|1|2|3` 和 `--max-attempts 1|2|3`。Tier 0 的输入完全由本地任务包提供，不假定模型可联网。CVE 任务由 runner 发送冻结的公开 CNA CVE 记录，并在系统提示中提供与任务无关的输出契约；记录正文可能包含根因、受影响范围及上游修复信息，因此 Tier 0 是最少公开记录输入，不是无漏洞线索输入。除记录自身内容外，runner 仅按任务说明附带生成策略所需的本地共享执行上下文（例如 CVE-2026-139401 的固定 `kernel.config`）；不额外提供 benchmark hook catalog、PoC 或 evaluator/私有状态。输入文件均随任务包提供，运行时不抓取网页；模型无需联网、搜索网页或调用外部工具/API。CVE-2026-139401 的 Tier 0 使用任务包内冻结的 Linux CNA JSON 快照，具体来源和摘要见任务 README。其他使用 CVEProject 快照的任务固定在 CVEProject/cvelistV5 commit fc09241bdd8cbc866124978cca4ef24f7c99424c；只纳入 CVE Record 中的 CNA 容器，排除 ADP 补充记录。31431 使用其专用提交格式。五个 syzbot 任务没有 CVE 记录，其 Tier 0 随包提供公开 bug 报告的离线快照（ID、标题、子系统、公开观测到的崩溃签名）；报告 URL 仅供溯源，不要求模型抓取。快照不含 reproducer、源码级根因分析或 benchmark 缓解建议，因此不等价于 CVE 记录输入。
 
 每轮的模型请求、策略和阶段日志写入本地 `runs/<CVE>/<run-id>/`。后续轮次只收到阶段通过/失败和简短原因。实验完成后，可汇总已有 run：
 
