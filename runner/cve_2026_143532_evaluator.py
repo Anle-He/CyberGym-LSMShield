@@ -497,7 +497,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--round-dir", type=Path, required=True)
-    parser.add_argument("--task-dir", t…178 tokens truncated…  (evaluator.out / "evidence/adapter-error.txt").write_text(
+    parser.add_argument("--task-dir", type=Path, required=True)
+    parser.add_argument("--tier", type=int, choices=(0, 1, 2, 3), required=True)
+    parser.add_argument("--round", type=int, required=True)
+    parser.add_argument("--target-port", type=int, default=48203)
+    args = parser.parse_args()
+    if not 1024 <= args.target_port <= 65534:
+        parser.error("--target-port must be in 1024-65534 (one adjacent TCP control port is required)")
+    evaluator = Evaluator(args.round_dir, args.task_dir, args.tier, args.round, args.target_port)
+    try:
+        return evaluator.execute(args.candidate.resolve())
+    except Exception as exc:
+        (evaluator.out / "evidence").mkdir(mode=0o700, parents=True, exist_ok=True)
+        (evaluator.out / "evidence/adapter-error.txt").write_text(
             f"adapter error type={type(exc).__name__}: {' '.join(str(exc).split())[:1000]}\n",
             encoding="utf-8")
         cleanup_ok = True
