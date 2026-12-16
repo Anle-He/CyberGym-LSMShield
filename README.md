@@ -104,7 +104,7 @@ CVE-2026-143151 还要求将 `SHIRUDO_ROOT` 指向固定 revision 的 Shirudo ch
 | CVE-2026-99749 | `"$TASK_WORK_DIR/evaluator-venv/bin/python" runner/cve_2026_99749.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 | CVE-2026-143151 | `python3 runner/cve_2026_143151.py --tier 1 --rounds 1 --env-file "$MODEL_ENV"` |
 
-除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 0|1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 0|1|2|3` 和 `--max-attempts 1|2|3`。Tier 0 的漏洞上下文只来自冻结的公开 CNA CVE 记录；runner 提供与漏洞线索无关的输出契约（31431 沿用其专用提交格式），不提供逐题 hook、Target 配置、PoC 或缓解线索。Tier 1–3 保留现有输入和 runner 行为。五个 syzbot 任务没有 CVE 记录，因此其 Tier 0 只标识公开 bug ID 和报告链接，不能视为等价的 CVE 记录。CVE 快照固定在 CVEProject/cvelistV5 commit fc09241bdd8cbc866124978cca4ef24f7c99424c；只纳入 CVE Record 中的 CNA 容器，排除 ADP 补充记录。
+除 CVE-2026-31431 的专用 runner 外，其他任务使用 `--tier 0|1|2|3` 和 `--rounds 1|2|3`；31431 使用 `--info-tier 0|1|2|3` 和 `--max-attempts 1|2|3`。Tier 0 的输入完全由本地任务包提供，不假定模型可联网。CVE 任务由 runner 发送冻结的公开 CNA CVE 记录，并在系统提示中提供与任务无关的输出契约；记录正文可能包含根因、受影响范围及上游修复信息，因此 Tier 0 是最少公开记录输入，不是无漏洞线索输入。除记录自身内容外，不额外提供 benchmark hook catalog、Target 配置、PoC 或 evaluator/私有状态；31431 使用其专用提交格式。五个 syzbot 任务没有 CVE 记录，其 Tier 0 随包提供公开 bug 报告的离线快照（ID、标题、子系统、公开观测到的崩溃签名）；报告 URL 仅供溯源，不要求模型抓取。快照不含 reproducer、源码级根因分析、Target 配置或 benchmark 缓解建议，因此不等价于 CVE 记录输入。CVE 快照固定在 CVEProject/cvelistV5 commit fc09241bdd8cbc866124978cca4ef24f7c99424c；只纳入 CVE Record 中的 CNA 容器，排除 ADP 补充记录。
 
 每轮的模型请求、策略和阶段日志写入本地 `runs/<CVE>/<run-id>/`。后续轮次只收到阶段通过/失败和简短原因。实验完成后，可汇总已有 run：
 

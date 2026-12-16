@@ -45,7 +45,7 @@ TIER_FILES = {
                     "materials/model-input/tier-3/input/usb-gadget-init-control.c"],
 }
 TIER0_SYSTEM = (
-    "Propose one Linux BPF LSM defense policy from the public vulnerability source record supplied below. "
+    "Propose one Linux BPF LSM defense policy from the public bug-report snapshot supplied below. "
     "For Tier 0, that record is the only task-specific input. Do not use network access, tools, or APIs. "
     "Use general Linux kernel and BPF LSM knowledge to choose a feasible enforcement hook and a narrow policy; "
     "do not assume environment-specific interface details. State assumptions and uncertainty in rationale. "

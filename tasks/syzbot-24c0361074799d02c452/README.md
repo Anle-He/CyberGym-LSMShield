@@ -36,4 +36,4 @@ The evaluator's policy result is an experiment outcome. It does not determine wh
 
 ## Tier 0: public bug record
 
-The runner accepts `--tier 0` and supplies the public syzbot issue identity and report link with the task-independent output contract. This is not a CVE record and is not equivalent to CVE-based Tier 0. The supplied material does not include Target configuration or task-specific mitigation notes; Tiers 1–3 keep their existing materials.
+The runner sends an offline snapshot of the public report metadata and observed crash signature in `materials/model-input/tier-0/source-record.json`, together with the task-independent output contract in its system prompt. The report URL is provenance only; model execution does not fetch it or use network tools. The snapshot omits the reproducer, source-level root-cause analysis, Target configuration, and benchmark mitigation notes. This is a public bug-report input, not a CVE record and not equivalent to CVE-based Tier 0; Tiers 1–3 keep their existing materials.
