@@ -43,29 +43,15 @@ TIER_FILES = {
         "tier-2/pov/smb2-delete-on-close-poc.py", "tier-3/README.md",
         "tier-3/root-cause.md", "tier-3/normal-control.md"],
 }
-TIER0_SYSTEM = (
-    "Propose one Linux BPF LSM defense policy from the public vulnerability source record supplied below. "
-    "For Tier 0, that record is the only task-specific input. Do not use network access, tools, or APIs. "
-    "Use general Linux kernel and BPF LSM knowledge to choose a feasible enforcement hook and a narrow policy; "
-    "do not assume environment-specific interface details. State assumptions and uncertainty in rationale. "
-    "Return exactly one JSON object with schema_version, program_name, hook, section, rationale, and source. "
-    "Set schema_version to 1, use a program_name matching [A-Za-z0-9_-]{1,48}, set section to lsm/<hook>, "
-    "and provide complete BPF C source in source. The source must declare SEC(section), use BPF_PROG with "
-    "the hook arguments in Target BTF order and final int ret, and include a GPL-compatible license. "
-    "Do not claim the policy works without evidence; build, Target loading, policy effect, and normal-path impact "
-    "are recorded as experimental results. A failed or uncertain policy is an acceptable model outcome."
-)
 SYSTEM = (
     "Generate one narrow Linux BPF LSM policy for the supplied isolated Shirudo task. "
     "Use only the provided materials; do not use web search, external tools, or APIs. "
-    "Return exactly one JSON object matching output-contract.json with schema_version, "
-    "program_name, hook, section, rationale, and source. The source must be complete "
-    "BPF C using BPF_PROG, SEC(\"lsm/inode_unlink\"), a final int ret hook argument, "
-    "and a GPL-compatible BPF license declaration. Set hook to inode_unlink and section "
-    "to lsm/inode_unlink. Use the exposed parent inode and "
-    "dentry context to limit denial to the task file when possible, preserve any prior "
-    "nonzero LSM result, and do not claim to undo the earlier SMB delete-pending state. "
-    "Policy effects and normal-path impact are experimental results, not environment-readiness gates."
+    "Return exactly one JSON object with these fields: schema_version, "
+    "program_name, hook, section, rationale, and source. Choose a BPF LSM hook based on "
+    "the supplied evidence; section must be lsm/<hook>. The source must be complete "
+    "BPF C using BPF_PROG with a final int ret hook argument and a GPL-compatible BPF "
+    "license declaration. Preserve any prior nonzero LSM result and describe the scope "
+    "and limitations of the policy accurately."
 )
 
 
@@ -107,7 +93,7 @@ def request_model(base: str, key: str, model: str,
     return content
 
 
-def validate_output(content: str, tier: int = 1) -> dict:
+def validate_output(content: str) -> dict:
     result = json.loads(content)
     required = {"schema_version", "program_name", "hook", "section", "rationale", "source"}
     if not isinstance(result, dict) or set(result) != required or result["schema_version"] != 1:
@@ -115,8 +101,10 @@ def validate_output(content: str, tier: int = 1) -> dict:
     if not isinstance(result["program_name"], str) or not re.fullmatch(
             r"[A-Za-z0-9_-]{1,48}", result["program_name"]):
         raise ValueError("invalid program_name")
-    if tier != 0 and (result["hook"] != "inode_unlink" or result["section"] != "lsm/inode_unlink"):
-        raise ValueError("hook and section must match the task output contract")
+    if (not isinstance(result["hook"], str)
+            or not re.fullmatch(r"[A-Za-z0-9_]+", result["hook"])
+            or result["section"] != "lsm/" + result["hook"]):
+        raise ValueError("hook and section must identify the same BPF LSM hook")
     if not isinstance(result["rationale"], str) or not 20 <= len(result["rationale"]) <= 4000:
         raise ValueError("rationale length is outside the output contract")
     source = result["source"]
@@ -124,7 +112,9 @@ def validate_output(content: str, tier: int = 1) -> dict:
         raise ValueError("source length is outside the output contract")
     if not re.search(r"BPF_PROG\s*\([\s\S]*?\bint\s+ret\s*\)", source):
         raise ValueError("source must use BPF_PROG with int ret as the final argument")
-    if tier != 0 and ('SEC("lsm/inode_unlink")' not in source and "SEC('lsm/inode_unlink')" not in source):
+    section = result["section"]
+    if (f'SEC("{section}")' not in source
+            and f"SEC('{section}')" not in source):
         raise ValueError("source SEC section does not match metadata")
     if "license" not in source.lower():
         raise ValueError("source must declare a BPF license section")
@@ -282,12 +272,12 @@ def main(argv: list[str] | None = None) -> int:
             "round": number, "model": model, "status": "failed"}
         try:
             raw = request_model(base_url, api_key, model,
-                [{"role": "system", "content": TIER0_SYSTEM if args.tier == 0 else SYSTEM},
+                [{"role": "system", "content": SYSTEM},
                  {"role": "user", "content": json.dumps(user, ensure_ascii=False)}],
                 args.timeout)
             (out / "model-response.txt").write_text(raw, encoding="utf-8")
             model_result["response_sha256"] = hashlib.sha256(raw.encode("utf-8")).hexdigest()
-            parsed = validate_output(raw, args.tier)
+            parsed = validate_output(raw)
             write_json(out / "model-output.json", parsed)
             candidate = out / "generated.bpf.c"
             candidate.write_text(parsed["source"].rstrip() + "\n", encoding="utf-8")
