@@ -46,7 +46,7 @@ Linux 内核与用户态漏洞场景下的 BPF LSM 防护策略生成与测试�
 | CVE-2026-76168 | Apache James ManageSieve cross-user script overwrite (Linux userland) | [任务说明](tasks/CVE-2026-76168/README.md) | [环境部署](environments/CVE-2026-76168/README.md) |
 | CVE-2026-123728 | Shiny for Python WebSocket file path traversal (Linux userland) | [任务说明](tasks/CVE-2026-123728/README.md) | [环境部署](environments/CVE-2026-123728/README.md) |
 
-GitHub main 已公开 13 项外部 Linux 内核任务。CVE-2026-139401 已通过 Host46 r3 完整 signed-upatch 机制门槛（同 Target 正常 CONNECT/boundary control、AUTH_SEND 阻断、签名卸载恢复及清理均通过），公开 fixture、evaluator 和说明已更新；CVE-2026-142813 已通过 Host46 r16 signed-upatch 机制恢复闭环，并更新/核验了公开 evaluator 与任务说明；CVE-2026-143151、CVE-2026-145917 也已通过历史任务机制门槛审计；CVE-2026-143060 已通过完整任务包验收并发布核对，其余历史内核任务仍待逐项审计。5 项 Linux 用户态任务（CVE-2026-136411、CVE-2026-136442、CVE-2026-53980、CVE-2026-76168、CVE-2026-123728）均已通过完整任务包验收并公开。当前外部 50 项合格数为 10/50（内核 5/45、非内核 5/5）。ExploitGym 15 项独立统计；CVE-2026-31431 校准样例不计入 50 项。
+GitHub main 已公开 13 项外部 Linux 内核任务。CVE-2026-99537 已通过 Host46 full evaluator 同 Target 卸载恢复机制门槛，公开 evaluator、任务说明与环境说明已更新并核对；CVE-2026-139401 已通过 Host46 r3 完整 signed-upatch 机制门槛（同 Target 正常 CONNECT/boundary control、AUTH_SEND 阻断、签名卸载恢复及清理均通过），公开 fixture、evaluator 和说明已更新；CVE-2026-142813 已通过 Host46 r16 signed-upatch 机制恢复闭环，并更新/核验了公开 evaluator 与任务说明；CVE-2026-143151、CVE-2026-145917 也已通过历史任务机制门槛审计；CVE-2026-143060 已通过完整任务包验收并发布核对，其余历史内核任务仍待逐项审计。5 项 Linux 用户态任务（CVE-2026-136411、CVE-2026-136442、CVE-2026-53980、CVE-2026-76168、CVE-2026-123728）均已通过完整任务包验收并公开。当前外部 50 项合格数为 11/50（内核 6/45、非内核 5/5）。ExploitGym 15 项独立统计；CVE-2026-31431 校准样例不计入 50 项。
 
 ## 环境准备与部署
 
