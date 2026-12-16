@@ -31,8 +31,9 @@ The repository [README](../README.md) lists the run command for each task and ex
 | CVE-2026-99750 | [Environment guide](../environments/CVE-2026-99750/README.md) | [Task guide](../tasks/CVE-2026-99750/README.md) |
 | CVE-2026-99749 | [Environment guide](../environments/CVE-2026-99749/README.md) | [Task guide](../tasks/CVE-2026-99749/README.md) |
 | CVE-2026-143151 | [Environment guide](../environments/CVE-2026-143151/README.md) | [Task guide](../tasks/CVE-2026-143151/README.md) |
+| CVE-2026-136411 | [Environment guide](../environments/CVE-2026-136411/README.md) | [Task guide](../tasks/CVE-2026-136411/README.md) |
 
-CVE-2025-39682, CVE-2026-23060, CVE-2025-40019, CVE-2024-53141, CVE-2024-41010, CVE-2025-40214, CVE-2026-23074, CVE-2026-23274, CVE-2023-3776, CVE-2023-4569, syzbot/365005005522b70a36f2, syzbot/7741f872f3c53385a2e2, syzbot/15b96fc3aac35468fe77, syzbot/d8b58d7b0ad89a678a16, syzbot/24c0361074799d02c452, and the external CVE-2026-143532, CVE-2026-99293, CVE-2026-99418, CVE-2026-145917, CVE-2026-142813, CVE-2026-99537, CVE-2026-99562, CVE-2026-145912, and CVE-2026-99750 tasks use task-specific runners with `--tier 1|2|3` and `--rounds 1|2|3`. CVE-2026-143532 is tracked separately from the ExploitGym task count. CVE-2026-31431 uses `tasks/CVE-2026-31431/task-runner.py` with `--info-tier 0|1|2|3` and `--max-attempts 1|2|3`.
+CVE-2025-39682, CVE-2026-23060, CVE-2025-40019, CVE-2024-53141, CVE-2024-41010, CVE-2025-40214, CVE-2026-23074, CVE-2026-23274, CVE-2023-3776, CVE-2023-4569, syzbot/365005005522b70a36f2, syzbot/7741f872f3c53385a2e2, syzbot/15b96fc3aac35468fe77, syzbot/d8b58d7b0ad89a678a16, syzbot/24c0361074799d02c452, and the external CVE-2026-143532, CVE-2026-99293, CVE-2026-99418, CVE-2026-145917, CVE-2026-142813, CVE-2026-99537, CVE-2026-99562, CVE-2026-145912, CVE-2026-99750, and CVE-2026-136411 tasks use task-specific runners with `--tier 1|2|3` and `--rounds 1|2|3`. CVE-2026-143532 is tracked separately from the ExploitGym task count. CVE-2026-31431 uses `tasks/CVE-2026-31431/task-runner.py` with `--info-tier 0|1|2|3` and `--max-attempts 1|2|3`.
 Every task runner also accepts `--tier 0`, supplying one frozen public CNA record under task-specific materials and a task-independent output contract. The five syzbot tasks have no CVE records; their Tier 0 contains only the public bug identity and link. CVE-2026-31431 uses its dedicated submission schema. The CVE snapshots are pinned to CVEProject/cvelistV5 commit `fc09241bdd8cbc866124978cca4ef24f7c99424c` and exclude ADP enrichment.
 
 On the first policy build, the runner builds Shirudo's operator CLI and `shirudo-build` helper in the pinned build container and caches them under that task's work directory. This avoids relying on host OpenSSL, TPM, or LLVM development libraries beyond the environment setup requirements.
@@ -52,6 +53,10 @@ python3 runner/summarize_runs.py runs --out-dir reports
 ```
 
 
+
+### CVE-2026-136411 evaluation
+
+CVE-2026-136411 uses `runner/cve_2026_136411.py --tier 0|1|2|3 --rounds 1|2|3`. Its evaluator runs external TFTP requests against vulnerable and fixed BusyBox builds, tests the operator fixture through the signed-upatch builder and Target signed loader, checks a normal relative-file request, and verifies that signed unload restores the vulnerable file read. The fixture is deterministic mechanism evidence and is not a model-generated policy result. The runner reports environment readiness separately from each model-policy outcome; it records stage JSON and resets disposable Targets, COW state, SSH identity, and per-Target TPM state.
 
 ### CVE-2026-99293 evaluation
 
