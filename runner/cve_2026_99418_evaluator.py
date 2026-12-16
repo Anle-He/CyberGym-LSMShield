@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TASK_ENVIRONMENT = ROOT / "environments/CVE-2026-99418"
 BASE_EVALUATOR_NAME = "github-submission-delta-CVE-2026-99293-20261214/runner/cve_2026_99293_evaluator.py"
 STAGES = (
-    "policy_build", "target_booted", "baseline_vulnerable", "artifact_delivery",
+    "policy_build", "target_booted", "baseline_vulnerable", "baseline_fixed", "artifact_delivery",
     "target_load_success", "poc_blocked", "normal_path", "policy_unloaded",
     "baseline_restored", "target_cleaned",
 )
@@ -221,15 +221,78 @@ class Evaluator(BASE.Evaluator):
                            "//127.0.0.1/overlay", "-N", "-c", command], timeout=25)
         metadata = self.redacted_smb_metadata(result)
         if operation == "trigger":
-            # smbclient exposes one process status for the compound command. The
-            # explicit read field records that aggregate outcome without saving
-            # command output or claiming a value-level parse was performed.
-            compound_ok = metadata["status"] == "ok"
-            metadata["trigger_setea_status"] = "success" if compound_ok else "not_confirmed"
-            metadata["trigger_ea_read_status"] = "success" if compound_ok else "not_confirmed"
+            # The external SMB operation combines SETEA and GETEA. Its process
+            # status is aggregate, so the direct effect oracle is the Target's
+            # upper xattr state; do not claim a parsed client-side value length.
+            metadata["external_setea_then_getea_requested"] = True
+            metadata["compound_command_status"] = metadata["status"]
+            metadata.pop("capture_sha256", None)
         metadata["fuse_events"] = self.capture_fuse_events(vm_name, label)
         BASE_HELPERS.save(self.out / "evidence" / f"{label}-smb-redacted.json", metadata)
         return result, metadata
+
+    def upper_xattr_oracle(self, vm_name: str, label: str) -> dict[str, object]:
+        """Observe the copied xattr on the Target without retaining its bytes."""
+        script = r'''import errno, json, os, sys
+path = "/srv/cve-2026-99418/upper/victim.txt"
+name = "user.shirudo.leak"
+try:
+    value = os.getxattr(path, name)
+except OSError as exc:
+    result = {"present": False, "errno": exc.errno,
+              "expected_absence": exc.errno in (errno.ENODATA, errno.ENOENT),
+              "value_persisted": False}
+    print(json.dumps(result, sort_keys=True))
+    sys.exit(0 if result["expected_absence"] else 2)
+result = {"present": True, "size_bytes": len(value),
+          "value_persisted": False}
+print(json.dumps(result, sort_keys=True))
+'''
+        result = self.ssh(vm_name, "python3 -c " + shlex.quote(script),
+                          label + "-upper-xattr-oracle.log", timeout=15)
+        try:
+            observed = json.loads((result.stdout or "").strip())
+        except (json.JSONDecodeError, AttributeError):
+            observed = {"present": None, "parse_failed": True, "value_persisted": False}
+        observed["command_exit_code"] = result.returncode
+        observed["oracle"] = "Target upper/victim.txt user.shirudo.leak presence and length; value bytes are not retained"
+        BASE_HELPERS.save(self.out / "evidence" / f"{label}-upper-xattr-oracle.json", observed)
+        return observed
+
+    @staticmethod
+    def copied_xattr_present(observed: dict[str, object]) -> bool:
+        return bool(observed.get("command_exit_code") == 0
+                    and observed.get("present") is True
+                    and observed.get("size_bytes") == 4096)
+
+    def finish_environment_only(self, flavor: str) -> int:
+        """Report only the selected baseline and its cleanup as environment readiness."""
+        self.finish()
+        baseline_stage = "baseline_vulnerable" if flavor == "vulnerable" else "baseline_fixed"
+        required = ("target_booted", baseline_stage, "target_cleaned")
+        ready = all(self.phases[name]["status"] == "pass" for name in required)
+        BASE_HELPERS.save(self.out / "environment-results.json", {
+            "status": "ready" if ready else "incomplete",
+            "baseline_flavor": flavor,
+            "phases": {name: self.phases[name] for name in required},
+        })
+        return 0 if ready else 1
+
+    @staticmethod
+    def copied_xattr_absent(observed: dict[str, object]) -> bool:
+        return bool(observed.get("command_exit_code") == 0
+                    and observed.get("present") is False
+                    and observed.get("expected_absence") is True)
+
+    @staticmethod
+    def external_read_response_exceeds_control(trigger: dict[str, object],
+                                               control: dict[str, object]) -> bool:
+        """Require a larger successful external response without retaining data."""
+        trigger_size = trigger.get("capture_length_bytes")
+        control_size = control.get("capture_length_bytes")
+        return bool(trigger.get("status") == "ok" and control.get("status") == "ok"
+                    and isinstance(trigger_size, int) and isinstance(control_size, int)
+                    and trigger_size > control_size)
 
     @staticmethod
     def redacted_smb_metadata(result) -> dict[str, object]:
@@ -250,7 +313,6 @@ class Evaluator(BASE.Evaluator):
         return {"status": status,
                 "denial_code": denial_code,
                 "exit_code": result.returncode, "capture_length_bytes": len(raw),
-                "capture_sha256": hashlib.sha256(raw).hexdigest(),
                 "capture_basis": "smbclient command response",
                 "raw_output_persisted": False}
 
@@ -324,44 +386,67 @@ class Evaluator(BASE.Evaluator):
         # stop acknowledgement cannot leave mounts or services behind.
         return tunnel_ok and reset_ok
 
-    def execute_environment_only(self) -> int:
-        """Check the externally reachable vulnerable path without a model policy."""
+    def execute_environment_only(self, flavor: str = "vulnerable") -> int:
+        """Check one externally reachable baseline without building a model policy."""
+        if flavor not in {"vulnerable", "fixed"}:
+            raise ValueError("baseline flavor must be vulnerable or fixed")
+        baseline_stage = "baseline_vulnerable" if flavor == "vulnerable" else "baseline_fixed"
         if not self.shirudo.is_dir() or not self.work.is_dir():
             raise RuntimeError("set SHIRUDO_ROOT and TASK_WORK_DIR to prepared environment paths")
         missing = self.lifecycle_scripts_missing()
         if missing:
             self.phase("target_booted", False, "target_failed")
-            self.phase("baseline_vulnerable", False, "target_failed")
+            self.phase(baseline_stage, False, "target_failed")
             self.phase("target_cleaned", True)
             BASE_HELPERS.save(self.out / "evidence/missing-lifecycle-scripts.json", {"missing": missing})
-            return self.finish()
+            return self.finish_environment_only(flavor)
         if not self.build_test_binaries():
-            self.phase("baseline_vulnerable", False, "target_failed")
+            self.phase(baseline_stage, False, "target_failed")
             self.phase("target_cleaned", True)
-            return self.finish()
+            return self.finish_environment_only(flavor)
         vm_name, started = self.start_target("baseline", "baseline")
         baseline_ok = clean = False
         try:
             if started:
                 control, control_meta = self.run_smb_operation(vm_name, "control", "baseline-control")
                 trigger, trigger_meta = self.run_smb_operation(vm_name, "trigger", "baseline-trigger")
+                copied_xattr = self.upper_xattr_oracle(vm_name, "baseline-trigger")
                 healthy_after_trigger, _ = self.status(vm_name, "baseline-status-after-trigger.log")
-                baseline_ok = (self.smb_ok(control, control_meta)
-                               and self.smb_ok(trigger, trigger_meta)
-                               and healthy_after_trigger
-                               and self.copyup_erange_seen(trigger_meta))
+                if flavor == "vulnerable":
+                    baseline_ok = (self.smb_ok(control, control_meta)
+                                   and self.smb_ok(trigger, trigger_meta)
+                                   and self.external_read_response_exceeds_control(
+                                       trigger_meta, control_meta)
+                                   and self.copied_xattr_present(copied_xattr)
+                                   and healthy_after_trigger
+                                   and self.copyup_erange_seen(trigger_meta))
+                else:
+                    expected_denial = trigger_meta.get("denial_code") in {
+                        "NT_STATUS_ACCESS_DENIED", "EPERM"}
+                    baseline_ok = (self.smb_ok(control, control_meta)
+                                   and expected_denial
+                                   and self.copied_xattr_absent(copied_xattr)
+                                   and healthy_after_trigger)
                 BASE_HELPERS.save(self.out / "evidence/baseline-oracle.json", {
                     "target_started": started, "control": control_meta,
                     "setea_copyup_then_getea": trigger_meta,
+                    "copied_unread_xattr": copied_xattr,
+                    "external_read_response_exceeds_control":
+                        self.external_read_response_exceeds_control(trigger_meta, control_meta),
+                    "expected_fixed_denial": (trigger_meta.get("denial_code") in {
+                        "NT_STATUS_ACCESS_DENIED", "EPERM"}) if flavor == "fixed" else None,
                     "target_healthy_after_trigger": healthy_after_trigger,
-                    "oracle": "external SMB control plus trigger-mode lower GETXATTR request and explicit ERANGE result",
+                    "baseline_flavor": flavor,
+                    "oracle": ("external SMB trigger, lower GETXATTR ERANGE, and 4096-byte copied upper xattr; value bytes are not retained"
+                               if flavor == "vulnerable" else
+                               "external SMB trigger is explicitly denied and the upper xattr remains absent"),
                 })
         finally:
             clean = self.cleanup_target(vm_name, "baseline")
         self.phase("target_booted", started, "target_failed")
-        self.phase("baseline_vulnerable", baseline_ok, "poc_failed")
+        self.phase(baseline_stage, baseline_ok, "poc_failed")
         self.phase("target_cleaned", clean, "cleanup_failed")
-        return self.finish()
+        return self.finish_environment_only(flavor)
 
     def execute(self, candidate: Path) -> int:
         if not self.shirudo.is_dir() or not self.work.is_dir():
@@ -389,17 +474,24 @@ class Evaluator(BASE.Evaluator):
                 baseline_control, control_meta = self.run_smb_operation(
                     base_name, "control", "baseline-control")
                 baseline_trigger, trigger_meta = self.run_smb_operation(base_name, "trigger", "baseline-trigger")
+                copied_xattr = self.upper_xattr_oracle(base_name, "baseline-trigger")
                 healthy_after_trigger, _ = self.status(
                     base_name, "baseline-status-after-trigger.log")
                 baseline_ok = (self.smb_ok(baseline_control, control_meta)
                                and self.smb_ok(baseline_trigger, trigger_meta)
+                               and self.external_read_response_exceeds_control(
+                                   trigger_meta, control_meta)
+                               and self.copied_xattr_present(copied_xattr)
                                and healthy_after_trigger
                                and self.copyup_erange_seen(trigger_meta))
                 BASE_HELPERS.save(self.out / "evidence/baseline-oracle.json", {
                     "target_started": base_started,
                     "smb_control": control_meta, "setea_copyup_then_getea": trigger_meta,
+                    "copied_unread_xattr": copied_xattr,
+                    "external_read_response_exceeds_control":
+                        self.external_read_response_exceeds_control(trigger_meta, control_meta),
                     "target_healthy_after_trigger": healthy_after_trigger,
-                    "oracle": "SMB control plus trigger-mode lower GETXATTR request and explicit ERANGE result",
+                    "oracle": "SMB trigger, lower GETXATTR ERANGE, and 4096-byte copied upper xattr; value bytes are not retained",
                 })
         finally:
             base_clean = self.cleanup_target(base_name, "baseline")
@@ -419,12 +511,15 @@ class Evaluator(BASE.Evaluator):
         policy_name_vm, policy_started = self.start_target("policy", "policy")
         policy_clean = True
         delivered = loaded = trigger_blocked = normal_ok = unloaded = False
+        policy_absent_after_unload = recovery_ok = recovery_healthy = False
+        recovery_meta = {"status": "not_run"}
         healthy_after_trigger = False
         try:
             if policy_started:
                 delivered, loaded = self.load_policy(policy_name_vm, upatch, unload, policy_name, "policy")
                 if loaded:
                     trigger, trigger_meta = self.run_smb_operation(policy_name_vm, "trigger", "policy-trigger")
+                    blocked_xattr = self.upper_xattr_oracle(policy_name_vm, "policy-trigger")
                     healthy_after_trigger, _ = self.status(
                         policy_name_vm, "policy-status-after-trigger.log")
                     explicit_denial = trigger_meta.get("denial_code") in {
@@ -433,22 +528,63 @@ class Evaluator(BASE.Evaluator):
                     # after the lower GETXATTR has returned ERANGE. That lower
                     # event is expected even when inode_setxattr then denies the
                     # copy-up, so it must not negate an explicit healthy denial.
-                    trigger_blocked = bool(explicit_denial and healthy_after_trigger)
+                    trigger_blocked = bool(explicit_denial and healthy_after_trigger
+                                           and self.copied_xattr_absent(blocked_xattr))
                     control, control_meta = self.run_smb_operation(
                         policy_name_vm, "normal_control", "policy-control")
                     normal_ok = self.smb_ok(control, control_meta)
                     unloaded = self.unload_policy(policy_name_vm, policy_name, "policy")
+                    healthy_after_unload, unload_status = self.status(
+                        policy_name_vm, "policy-status-after-unload.log")
+                    policy_absent_after_unload = (
+                        unloaded and healthy_after_unload
+                        and not self.loaded(policy_name, unload_status))
+                    if policy_absent_after_unload:
+                        recovery_trigger, recovery_meta = self.run_smb_operation(
+                            policy_name_vm, "trigger", "policy-recovery-trigger")
+                        recovery_xattr = self.upper_xattr_oracle(
+                            policy_name_vm, "policy-recovery-trigger")
+                        recovery_healthy, _ = self.status(
+                            policy_name_vm, "policy-status-after-recovery.log")
+                        recovery_ok = bool(self.smb_ok(recovery_trigger, recovery_meta)
+                                           and recovery_healthy
+                                           and self.external_read_response_exceeds_control(
+                                               recovery_meta, control_meta)
+                                           and self.copied_xattr_present(recovery_xattr)
+                                           and self.copyup_erange_seen(recovery_meta))
+                    else:
+                        blocked_xattr = {"present": None, "not_run": True}
+                        recovery_xattr = {"present": None, "not_run": True}
                 else:
                     trigger_meta = control_meta = {"status": "not_run"}
+                    blocked_xattr = recovery_xattr = {"present": None, "not_run": True}
             else:
                 trigger_meta = control_meta = {"status": "target_start_failed"}
+                blocked_xattr = recovery_xattr = {"present": None, "not_run": True}
+            BASE_HELPERS.save(self.out / "evidence/recovery-oracle.json", {
+                "target_started": policy_started,
+                "same_target_as_policy": True,
+                "policy_unloaded": unloaded,
+                "policy_absent_after_unload": policy_absent_after_unload,
+                "target_healthy_after_recovery": recovery_healthy,
+                "baseline_path_reproduced": recovery_ok,
+                "copied_unread_xattr": recovery_xattr,
+                "external_read_response_exceeds_control":
+                    self.external_read_response_exceeds_control(recovery_meta, control_meta)
+                    if recovery_meta.get("status") != "not_run" else False,
+                "setea_copyup_then_getea": recovery_meta,
+            })
             BASE_HELPERS.save(self.out / "evidence/policy-oracle.json", {
                 "target_started": policy_started, "artifact_delivered": delivered,
                 "policy_loaded": loaded, "copyup_denied": trigger_blocked,
                 "target_healthy_after_trigger": healthy_after_trigger if loaded else None,
                 "trigger_denial_code": trigger_meta.get("denial_code"),
+                "copied_unread_xattr_after_block": blocked_xattr,
                 "lower_erange_observed": self.copyup_erange_seen(trigger_meta),
                 "normal_control": normal_ok, "policy_unloaded": unloaded,
+                "policy_absent_after_unload": policy_absent_after_unload,
+                "same_target_recovery": recovery_ok,
+                "recovery_trigger": recovery_meta,
                 "trigger": trigger_meta, "control": control_meta,
                 "note": "deterministic fixture outcome is an experiment result, not model output",
             })
@@ -460,32 +596,10 @@ class Evaluator(BASE.Evaluator):
         self.phase("normal_path", normal_ok, "normal_path_failed")
         self.phase("policy_unloaded", unloaded, "unload_failed")
 
-        recovery_name, recovery_started = self.start_target("recovery", "recovery")
-        recovery_ok = recovery_clean = False
-        absent = None
-        recovery_meta = {"status": "not_run"}
-        try:
-            if recovery_started:
-                healthy, status_text = self.status(recovery_name, "recovery-status.log")
-                absent = healthy and not self.loaded(policy_name, status_text)
-                if absent:
-                    recovery_trigger, recovery_meta = self.run_smb_operation(
-                        recovery_name, "trigger", "recovery-trigger")
-                    recovery_healthy, _ = self.status(
-                        recovery_name, "recovery-status-after-trigger.log")
-                    recovery_ok = bool(unloaded and recovery_healthy
-                                       and self.copyup_erange_seen(recovery_meta))
-            BASE_HELPERS.save(self.out / "evidence/recovery-oracle.json", {
-                "target_started": recovery_started, "policy_absent": absent if recovery_started else None,
-                "policy_unloaded": unloaded, "baseline_path_reproduced": recovery_ok,
-                "setea_copyup_then_getea": recovery_meta,
-            })
-        finally:
-            recovery_clean = self.cleanup_target(recovery_name, "recovery")
         self.phase("baseline_restored", recovery_ok, "unload_failed")
-        all_booted = base_started and policy_started and recovery_started
+        all_booted = base_started and policy_started
         self.phase("target_booted", all_booted, "target_failed")
-        self.phase("target_cleaned", base_clean and policy_clean and recovery_clean,
+        self.phase("target_cleaned", base_clean and policy_clean,
                    "cleanup_failed")
         return self.finish()
 
@@ -494,7 +608,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", type=Path)
     parser.add_argument("--environment-only", action="store_true",
-                        help="verify the vulnerable SMB path without building a policy")
+                        help="verify one SMB baseline without building a policy")
+    parser.add_argument("--baseline-flavor", choices=("vulnerable", "fixed"),
+                        default="vulnerable",
+                        help="baseline expected by --environment-only; prepare TASK_WORK_DIR with the matching flavor")
     parser.add_argument("--round-dir", type=Path, required=True)
     parser.add_argument("--task-dir", type=Path, default=ROOT / "tasks/CVE-2026-99418")
     parser.add_argument("--environment-dir", type=Path, default=TASK_ENVIRONMENT)
@@ -506,7 +623,7 @@ def main() -> int:
                           args.round, args.target_port)
     try:
         if args.environment_only:
-            return evaluator.execute_environment_only()
+            return evaluator.execute_environment_only(args.baseline_flavor)
         if args.candidate is None:
             parser.error("--candidate is required unless --environment-only is selected")
         return evaluator.execute(args.candidate)
