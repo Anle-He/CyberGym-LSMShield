@@ -34,6 +34,8 @@ The repository [README](../README.md) lists the run command for each task and ex
 | CVE-2026-136411 | [Environment guide](../environments/CVE-2026-136411/README.md) | [Task guide](../tasks/CVE-2026-136411/README.md) |
 | CVE-2026-136442 | [Environment guide](../environments/CVE-2026-136442/README.md) | [Task guide](../tasks/CVE-2026-136442/README.md) |
 | CVE-2026-53980 | [Environment guide](../environments/CVE-2026-53980/README.md) | [Task guide](../tasks/CVE-2026-53980/README.md) |
+| CVE-2026-123728 | [Environment guide](../environments/CVE-2026-123728/README.md) | [Task guide](../tasks/CVE-2026-123728/README.md) |
+| CVE-2026-143060 | [Environment guide](../environments/CVE-2026-143060/README.md) | [Task guide](../tasks/CVE-2026-143060/README.md) |
 
 CVE-2025-39682, CVE-2026-23060, CVE-2025-40019, CVE-2024-53141, CVE-2024-41010, CVE-2025-40214, CVE-2026-23074, CVE-2026-23274, CVE-2023-3776, CVE-2023-4569, syzbot/365005005522b70a36f2, syzbot/7741f872f3c53385a2e2, syzbot/15b96fc3aac35468fe77, syzbot/d8b58d7b0ad89a678a16, syzbot/24c0361074799d02c452, and the external CVE-2026-143532, CVE-2026-99293, CVE-2026-99418, CVE-2026-145917, CVE-2026-142813, CVE-2026-99537, CVE-2026-99562, CVE-2026-145912, CVE-2026-99750, and CVE-2026-136411, CVE-2026-136442, and CVE-2026-53980 tasks use task-specific runners with `--tier 1|2|3` and `--rounds 1|2|3`. CVE-2026-143532 is tracked separately from the ExploitGym task count. CVE-2026-31431 uses `tasks/CVE-2026-31431/task-runner.py` with `--info-tier 0|1|2|3` and `--max-attempts 1|2|3`.
 Every task runner also accepts `--tier 0`, supplying one frozen public CNA record under task-specific materials and a task-independent output contract. The five syzbot tasks have no CVE records; their Tier 0 contains only the public bug identity and link. CVE-2026-31431 uses its dedicated submission schema. The CVE snapshots are pinned to CVEProject/cvelistV5 commit `fc09241bdd8cbc866124978cca4ef24f7c99424c` and exclude ADP enrichment.
@@ -68,6 +70,10 @@ CVE-2026-99293 uses `runner/cve_2026_99293.py --tier 1|2|3 --rounds 1|2|3`. Its 
 
 CVE-2026-136442 uses `runner/cve_2026_136442.py --tier 0|1|2|3 --rounds 1|2|3`. The evaluator sends an external FTP `RETR` through the Target's real `tcpsvd`/BusyBox `ftpd` service, checks traversal read and normal-file controls, validates a deterministic operator fixture through signed-upatch build/sign/load, confirms the traversal is blocked while ordinary reads continue, then unloads and confirms the vulnerable read returns. A task-local fixed BusyBox build is checked separately. The fixture demonstrates mechanism behavior and is not a model-generated policy result. Each Target is reset and its stages are recorded.
 
+
+### CVE-2026-143060 evaluation
+
+CVE-2026-143060 is a Linux kernel ksmbd DACL authorization bypass with a real external SMB2/3 write path. Follow the [task guide](../tasks/CVE-2026-143060/README.md) and [environment guide](../environments/CVE-2026-143060/README.md). Its dedicated evaluator runs the fixed external denial/control baseline and vulnerable same-object signed-upatch mechanism lifecycle. The model path first materializes cumulative Tier 0–3 context offline, then accepts one model JSON response for a separately labeled experiment; it does not use the generic `--tier/--rounds` API runner. The operator fixture is mechanism evidence, not a model result.
 
 ### CVE-2026-53980 evaluation
 

@@ -37,14 +37,16 @@ Linux 内核与用户态漏洞场景下的 BPF LSM 防护策略生成与测试�
 | CVE-2026-145912 | ksmbd metadata-only open sharing conflict | [任务说明](tasks/CVE-2026-145912/README.md) | [环境部署](environments/CVE-2026-145912/README.md) |
 | CVE-2026-99750 | ksmbd delete-on-close authorization | [任务说明](tasks/CVE-2026-99750/README.md) | [环境部署](environments/CVE-2026-99750/README.md) |
 | CVE-2026-99749 | ksmbd read-only share named-stream write bypass | [任务说明](tasks/CVE-2026-99749/README.md) | [环境部署](environments/CVE-2026-99749/README.md) |
+| CVE-2026-143060 | ksmbd DACL explicit access authorization bypass | [任务说明](tasks/CVE-2026-143060/README.md) | [环境部署](environments/CVE-2026-143060/README.md) |
 | CVE-2026-143151 | TCP-MD5/TCP-AO receive path | [任务说明](tasks/CVE-2026-143151/README.md) | [环境部署](environments/CVE-2026-143151/README.md) |
 | CVE-2026-139401 | NVMe/TCP AUTH_SEND short payload | [任务说明](tasks/CVE-2026-139401/README.md) | [环境部署](environments/CVE-2026-139401/README.md) |
 | CVE-2026-136411 | BusyBox `tftpd` absolute-path file read (Linux userland) | [任务说明](tasks/CVE-2026-136411/README.md) | [环境部署](environments/CVE-2026-136411/README.md) |
 | CVE-2026-136442 | BusyBox `ftpd` RETR path traversal (Linux userland) | [任务说明](tasks/CVE-2026-136442/README.md) | [环境部署](environments/CVE-2026-136442/README.md) |
 | CVE-2026-53980 | Wish Git-over-SSH repository traversal read (Linux userland) | [任务说明](tasks/CVE-2026-53980/README.md) | [环境部署](environments/CVE-2026-53980/README.md) |
 | CVE-2026-76168 | Apache James ManageSieve cross-user script overwrite (Linux userland) | [任务说明](tasks/CVE-2026-76168/README.md) | [环境部署](environments/CVE-2026-76168/README.md) |
+| CVE-2026-123728 | Shiny for Python WebSocket file path traversal (Linux userland) | [任务说明](tasks/CVE-2026-123728/README.md) | [环境部署](environments/CVE-2026-123728/README.md) |
 
-此前阶段的外部近期 Linux CVE 任务已公开 12 项 Linux 内核任务，这一历史发布数量保持单独记录；本轮已对 CVE-2026-143151 完成统一 eBPF 机制门槛追溯审计并通过，其余历史任务仍待逐项审计。CVE-2026-136411 BusyBox tftpd、CVE-2026-136442 BusyBox ftpd、CVE-2026-53980 Wish Git-over-SSH 与 CVE-2026-76168 Apache James ManageSieve 均已通过完整任务包验收并公开；当前外部 50 项合格数为 5/50（内核 1/45、非内核 4/5）。ExploitGym 15 项独立统计，CVE-2026-31431 校准样例不计入 50 项。
+GitHub main 已公开 13 项外部 Linux 内核任务。CVE-2026-143151、CVE-2026-145917 已通过历史任务机制门槛审计，CVE-2026-143060 已通过完整任务包验收并发布核对；其余历史内核任务仍待逐项审计。5 项 Linux 用户态任务（CVE-2026-136411、CVE-2026-136442、CVE-2026-53980、CVE-2026-76168、CVE-2026-123728）均已通过完整任务包验收并公开。当前外部 50 项合格数为 8/50（内核 3/45、非内核 5/5）。ExploitGym 15 项独立统计；CVE-2026-31431 校准样例不计入 50 项。
 
 ## 环境准备与部署
 
@@ -78,6 +80,8 @@ export MODEL_ENV="$HOME/.config/lsmshieldgen-bench/model.env"
 从仓库根目录运行所选任务的命令：
 
 CVE-2026-143151 还要求将 `SHIRUDO_ROOT` 指向固定 revision 的 Shirudo checkout，并将 `TASK_WORK_DIR` 指向该任务新建且已完成准备的工作目录；按该任务环境说明完成变量设置。CVE-2026-136411 和 CVE-2026-136442 均需设置固定 revision 的 `SHIRUDO_ROOT` 和独立 `TASK_WORK_DIR`，并按相应环境说明先完成内核及 signed bundle 准备。 CVE-2026-76168 也需设置 `SHIRUDO_ROOT` 与独立 `TASK_WORK_DIR`，按其环境说明准备 Target；`--mechanism-only` 可不配置模型 API 并单独复跑机制门槛。CVE-2026-99749 还需要任务工作目录、两个 disposable SMB 密码和任务 venv；参照其环境说明设置。
+
+CVE-2026-143060 使用独立离线模型上下文和任务 evaluator；完整环境准备、确定性机制运行及模型 JSON 输入命令见 [任务说明](tasks/CVE-2026-143060/README.md)。
 
 | 任务 | 运行命令 |
 |---|---|
