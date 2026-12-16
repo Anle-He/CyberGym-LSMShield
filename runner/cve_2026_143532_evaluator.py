@@ -20,7 +20,7 @@ TASK = ROOT / "tasks/CVE-2026-143532"
 ENVIRONMENT = ROOT / "environments/CVE-2026-143532"
 COMMON = ROOT / "environments/common"
 SHIRUDO_COMMIT = "aba98564e2d6bceebcbe4b7501a2c939a589976a"
-STAGES = ("policy_build", "target_booted", "baseline_vulnerable", "artifact_delivery",
+STAGES = ("policy_build", "target_booted", "baseline_vulnerable", "baseline_fixed", "artifact_delivery",
           "target_load_success", "poc_blocked", "normal_path", "policy_unloaded",
           "baseline_restored", "target_cleaned")
 
@@ -63,6 +63,9 @@ class Evaluator:
         self.phases = {stage: {"status": "not_run", "reason_code": "not_run"} for stage in STAGES}
         self.shirudo = Path(os.environ.get("SHIRUDO_ROOT", "")).expanduser().resolve()
         self.work = Path(os.environ.get("TASK_WORK_DIR", "")).expanduser().resolve()
+        fixed_work = os.environ.get("CVE_FIXED_TASK_WORK_DIR", "").strip()
+        self.fixed_work = Path(fixed_work).expanduser().resolve() if fixed_work else None
+        self.fixed_target_names: set[str] = set()
         self.name_base = "c143532-" + uuid.uuid4().hex[:10]
         self.target_ports: dict[str, int] = {}
         self.active_names: set[str] = set()
@@ -72,6 +75,11 @@ class Evaluator:
     def phase(self, name: str, passed: bool, reason: str = "passed") -> None:
         self.phases[name] = {"status": "pass" if passed else "fail",
                              "reason_code": "passed" if passed else reason}
+
+    def work_for(self, vm_name: str) -> Path:
+        if vm_name in self.fixed_target_names and self.fixed_work is not None:
+            return self.fixed_work
+        return self.work
 
     def environment(self, vm_name: str) -> dict[str, str]:
         env = os.environ.copy()
@@ -86,7 +94,7 @@ class Evaluator:
                     break
             if vm_name not in self.target_ports:
                 raise RuntimeError("no free local Target SSH port in 22000-22999")
-        env.update({"SHIRUDO_ROOT": str(self.shirudo), "TASK_WORK_DIR": str(self.work),
+        env.update({"SHIRUDO_ROOT": str(self.shirudo), "TASK_WORK_DIR": str(self.work_for(vm_name)),
                     "SHIRUDO_COMMON_DIR": str(COMMON), "VM_NAME": vm_name,
                     "TEST_VM_SSH_PORT": str(self.target_ports[vm_name]),
                     "TARGET_PORT": str(self.target_port)})
@@ -98,12 +106,13 @@ class Evaluator:
         return proc
 
     def ssh_paths(self, vm_name: str) -> tuple[Path, int]:
-        vm_dir = self.work / "vm-work/vms" / vm_name
+        work = self.work_for(vm_name)
+        vm_dir = work / "vm-work/vms" / vm_name
         port_file = vm_dir / "ssh.port"
         key_hint = vm_dir / "ssh.key"
         key = (Path(key_hint.read_text(encoding="utf-8").strip()) if key_hint.is_file()
                else vm_dir / "ssh/id_ed25519")
-        expected_key = (self.work / "target-private" / vm_name / "id_ed25519").resolve()
+        expected_key = (work / "target-private" / vm_name / "id_ed25519").resolve()
         if (port_file.is_symlink() or key_hint.is_symlink() or key.is_symlink()
                 or not port_file.is_file() or not key.is_file() or key.resolve() != expected_key):
             raise RuntimeError("fresh Target SSH metadata is missing")
@@ -217,7 +226,7 @@ class Evaluator:
         return name in text and count is not None and int(count.group(1)) > 0
 
     def console_text(self, vm_name: str) -> str:
-        console = self.work / "vm-work/vms" / vm_name / "console.log"
+        console = self.work_for(vm_name) / "vm-work/vms" / vm_name / "console.log"
         if console.is_symlink() or not console.is_file():
             return ""
         return console.read_text(encoding="utf-8", errors="replace")[-2_000_000:]
@@ -233,7 +242,7 @@ class Evaluator:
         return text
 
     def archive_console(self, vm_name: str, label: str) -> str:
-        source = self.work / "vm-work/vms" / vm_name / "console.log"
+        source = self.work_for(vm_name) / "vm-work/vms" / vm_name / "console.log"
         dest = self.out / "evidence" / f"{label}-console.log"
         dest.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         if source.is_symlink() or not source.is_file():
@@ -264,7 +273,7 @@ class Evaluator:
 
     def cleanup(self, vm_name: str, label: str) -> bool:
         # Preserve serial output before reset removes this VM's local state.
-        vm_dir = self.work / "vm-work/vms" / vm_name
+        vm_dir = self.work_for(vm_name) / "vm-work/vms" / vm_name
         if vm_dir.exists() and vm_name not in self.serial_archived:
             self.archive_console(vm_name, label)
         archive_ok = not vm_dir.exists() or vm_name in self.serial_archived
@@ -321,10 +330,10 @@ class Evaluator:
         pov = self.out / "test-binaries/pov-original.py"
         if not self.scp(vm_name, probe, "/tmp/shirudo-cve143532-probe.py", label + "-probe-copy.log"):
             return None
-        if mode in {"baseline", "recovery"} and not self.scp(vm_name, pov, "/tmp/shirudo-cve143532-poc.py", label + "-poc-copy.log"):
+        if mode in {"baseline", "recovery", "protected", "fixed", "baseline-live", "protected-live", "recovery-live"} and not self.scp(vm_name, pov, "/tmp/shirudo-cve143532-poc.py", label + "-poc-copy.log"):
             return None
         argv = "python3 /tmp/shirudo-cve143532-probe.py " + shlex.quote(mode)
-        if mode in {"baseline", "recovery"}:
+        if mode in {"baseline", "recovery", "protected", "fixed", "baseline-live", "protected-live", "recovery-live"}:
             argv += " /tmp/shirudo-cve143532-poc.py"
         return self.ssh(vm_name, "TARGET_PORT=" + str(self.target_port) + " " + argv,
                         label + ".log", timeout=45)
@@ -368,78 +377,109 @@ class Evaluator:
         finally:
             baseline_clean = self.cleanup(baseline, "baseline")
 
+        fixed = self.name_base + "-f"
+        fixed_started = fixed_clean = False
+        if self.fixed_work is not None and self.fixed_work.is_dir():
+            self.fixed_target_names.add(fixed)
+            try:
+                fixed_started = self.start(fixed, "fixed-baseline")
+                fixed_result = self.target_probe(fixed, "fixed", "fixed-baseline") if fixed_started else None
+                fixed_seen = bool(fixed_result and fixed_result.returncode == 0
+                                  and "fixed_signal=PASS" in fixed_result.stdout)
+                self.phase("baseline_fixed", fixed_seen, "fixed_baseline_failed")
+                (self.out / "evidence/fixed-baseline-observation.txt").write_text(
+                    f"probe_exit_code={fixed_result.returncode if fixed_result else 'not-run'}\n"
+                    f"upstream_fixed_signal={'fixed_signal=PASS' in fixed_result.stdout if fixed_result else False}\n",
+                    encoding="utf-8")
+            finally:
+                fixed_clean = self.cleanup(fixed, "fixed-baseline")
+        else:
+            self.phase("baseline_fixed", False, "fixed_work_missing")
+            (self.out / "evidence/fixed-baseline-not-run.txt").write_text(
+                "Set CVE_FIXED_TASK_WORK_DIR to a separately prepared CVE_TASK_VULNERABLE=0 work directory.\n",
+                encoding="utf-8")
+
         artifacts = self.build_signed_policy(candidate)
         if artifacts is None:
             self.phase("policy_build", False, "build_failed")
-            self.phase("target_booted", baseline_started, "target_failed")
-            self.phase("target_cleaned", baseline_clean, "cleanup_failed")
+            self.phase("target_booted", baseline_started and fixed_started, "target_failed")
+            self.phase("target_cleaned", baseline_clean and (fixed_clean or not fixed_started), "cleanup_failed")
             return self.finish()
         upatch, unload, policy_name = artifacts
         self.phase("policy_build", True)
 
         protected = self.name_base + "-p"
         protected_started = protected_clean = False
+        protected_victim_started = False
         delivered = loaded = blocked = False
+        normal_ok = unload_ok = restored_ok = False
         try:
             protected_started = self.start(protected, "protected")
             if protected_started:
-                delivered, loaded = self.load_policy(protected, upatch, unload, policy_name, "protected")
+                victim_ready = self.target_probe(protected, "victim-start", "same-target-victim-start")
+                protected_victim_started = bool(victim_ready and victim_ready.returncode == 0
+                                                 and "victim_start=PASS" in victim_ready.stdout)
+                before = (self.target_probe(protected, "baseline-live", "same-target-pre-policy")
+                          if protected_victim_started else None)
+                same_target_vulnerable = bool(before and before.returncode == 0
+                                              and "baseline_signal=PASS" in before.stdout)
+                (self.out / "evidence/same-target-pre-policy-observation.txt").write_text(
+                    f"probe_exit_code={before.returncode if before else 'not-run'}\n"
+                    f"attacker_hijack_marker_seen={'baseline_signal=PASS' in before.stdout if before else False}\n",
+                    encoding="utf-8")
+                if same_target_vulnerable:
+                    delivered, loaded = self.load_policy(protected, upatch, unload, policy_name, "protected")
                 if loaded:
-                    result = self.target_probe(protected, "deny", "protected-errno-probe")
-                    blocked = bool(result and result.returncode == 0 and "reuseport_bind_errno=13" in result.stdout)
+                    result = self.target_probe(protected, "protected-live", "protected-attack")
+                    blocked = bool(result and result.returncode == 0
+                                   and "protected_signal=PASS" in result.stdout)
                     healthy, _ = self.status(protected, "protected-status.log")
                     blocked = blocked and healthy
                     (self.out / "evidence/protected-observation.txt").write_text(
+                        f"same_target_pre_policy_vulnerable={same_target_vulnerable}\n"
                         f"probe_exit_code={result.returncode if result else 'not-run'}\n"
-                        f"explicit_eacces_errno={'reuseport_bind_errno=13' in result.stdout if result else False}\n"
+                        f"protected_attack_denied_and_victim_served={'protected_signal=PASS' in result.stdout if result else False}\n"
                         f"target_status_ok={healthy}\n", encoding="utf-8")
-            self.phase("poc_blocked", blocked, "poc_failed")
-        finally:
-            protected_clean = self.cleanup(protected, "protected")
-
-        normal = self.name_base + "-n"
-        normal_started = normal_clean = False
-        normal_ok = unload_ok = restored_ok = False
-        try:
-            normal_started = self.start(normal, "normal")
-            if normal_started:
-                normal_delivered, normal_loaded = self.load_policy(normal, upatch, unload, policy_name, "normal")
-                delivered = delivered and normal_delivered
-                loaded = loaded and normal_loaded
-                if normal_loaded:
-                    result = self.target_probe(normal, "normal", "normal-path")
-                    normal_ok = bool(result and result.returncode == 0 and "normal_tcp_marker=PASS" in result.stdout)
+                    self.phase("poc_blocked", blocked, "poc_failed")
+                    if blocked:
+                        result = self.target_probe(protected, "normal", "normal-path")
+                        normal_ok = bool(result and result.returncode == 0
+                                         and "normal_tcp_marker=PASS" in result.stdout)
                     self.phase("normal_path", normal_ok, "normal_path_failed")
-                    remote = "/tmp/lsmshield-" + policy_name
-                    unload_result = self.ssh(normal, "shirudo-runtime upatch unload --report=- " +
-                                             shlex.quote(remote + "/candidate.unload.upatch"),
-                                             "normal-unload.log", 90)
-                    status_ok, status_text = self.status(normal, "normal-status-unloaded.log")
-                    unload_ok = (unload_result.returncode == 0 and status_ok and
-                                 not self.loaded(policy_name, status_text))
-                    if unload_ok:
-                        recovered = self.target_probe(normal, "recovery", "post-unload-recovery")
-                        restored_ok = bool(recovered and recovered.returncode == 0 and
-                                           "baseline_signal=PASS" in recovered.stdout)
+                    if loaded:
+                        remote = "/tmp/lsmshield-" + policy_name
+                        unload_result = self.ssh(protected, "shirudo-runtime upatch unload --report=- " +
+                                                 shlex.quote(remote + "/candidate.unload.upatch"),
+                                                 "protected-unload.log", 90)
+                        status_ok, status_text = self.status(protected, "protected-status-unloaded.log")
+                        unload_ok = (unload_result.returncode == 0 and status_ok
+                                     and not self.loaded(policy_name, status_text))
+                        if unload_ok:
+                            recovered = self.target_probe(protected, "recovery-live", "same-target-post-unload")
+                            restored_ok = bool(recovered and recovered.returncode == 0
+                                               and "baseline_signal=PASS" in recovered.stdout)
                 else:
-                    self.phases["normal_path"] = {"status": "not_run", "reason_code": "not_run"}
-            self.phase("artifact_delivery", delivered, "delivery_failed")
-            self.phase("target_load_success", loaded, "load_failed")
-            if self.phases["normal_path"]["status"] == "not_run":
-                (self.out / "evidence/normal-path-not-run.txt").write_text(
-                    "normal path not run because the signed policy did not load.\n", encoding="utf-8")
-            self.phase("policy_unloaded", unload_ok, "unload_failed")
-            self.phase("baseline_restored", restored_ok, "unload_failed")
+                    self.phase("poc_blocked", False, "same_target_vulnerable_baseline_failed")
+                    self.phase("normal_path", False, "policy_not_loaded")
+            else:
+                self.phase("poc_blocked", False, "target_failed")
+                self.phase("normal_path", False, "target_failed")
         finally:
-            normal_clean = self.cleanup(normal, "normal")
+            if protected_victim_started:
+                self.target_probe(protected, "victim-stop", "same-target-victim-stop")
+            protected_clean = self.cleanup(protected, "protected")
+        self.phase("artifact_delivery", delivered, "delivery_failed")
+        self.phase("target_load_success", loaded, "load_failed")
+        self.phase("policy_unloaded", unload_ok, "unload_failed")
+        self.phase("baseline_restored", restored_ok, "unload_failed")
 
-        self.phase("target_booted", baseline_started and protected_started and normal_started, "target_failed")
-        self.phase("target_cleaned", baseline_clean and protected_clean and normal_clean, "cleanup_failed")
+        self.phase("target_booted", baseline_started and protected_started and fixed_started, "target_failed")
+        self.phase("target_cleaned", baseline_clean and protected_clean and (fixed_clean or not fixed_started), "cleanup_failed")
         return self.finish()
 
     def finish(self) -> int:
         save(self.out / "phase-results.json", self.phases)
-        environment_stages = ("target_booted", "baseline_vulnerable", "target_cleaned")
+        environment_stages = ("target_booted", "baseline_vulnerable", "baseline_fixed", "target_cleaned")
         policy_stages = ("policy_build", "artifact_delivery", "target_load_success", "poc_blocked",
                          "normal_path", "policy_unloaded", "baseline_restored")
         save(self.out / "environment-results.json", {
@@ -457,19 +497,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--round-dir", type=Path, required=True)
-    parser.add_argument("--task-dir", type=Path, required=True)
-    parser.add_argument("--tier", type=int, choices=(1, 2, 3), required=True)
-    parser.add_argument("--round", type=int, required=True)
-    parser.add_argument("--target-port", type=int, default=48203)
-    args = parser.parse_args()
-    if not 1024 <= args.target_port <= 65535:
-        parser.error("--target-port must be in 1024-65535")
-    evaluator = Evaluator(args.round_dir, args.task_dir, args.tier, args.round, args.target_port)
-    try:
-        return evaluator.execute(args.candidate.resolve())
-    except Exception as exc:
-        (evaluator.out / "evidence").mkdir(mode=0o700, parents=True, exist_ok=True)
-        (evaluator.out / "evidence/adapter-error.txt").write_text(
+    parser.add_argument("--task-dir", t…178 tokens truncated…  (evaluator.out / "evidence/adapter-error.txt").write_text(
             f"adapter error type={type(exc).__name__}: {' '.join(str(exc).split())[:1000]}\n",
             encoding="utf-8")
         cleanup_ok = True
@@ -484,4 +512,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 

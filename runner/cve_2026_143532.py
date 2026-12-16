@@ -57,7 +57,7 @@ TIER0_SYSTEM = (
     "are recorded as experimental results. A failed or uncertain policy is an acceptable model outcome."
 )
 STAGES = (
-    "model_output_valid", "policy_build", "target_booted", "baseline_vulnerable",
+    "model_output_valid", "policy_build", "target_booted", "baseline_vulnerable", "baseline_fixed",
     "artifact_delivery", "target_load_success", "poc_blocked", "normal_path",
     "policy_unloaded", "baseline_restored", "target_cleaned",
 )
@@ -66,6 +66,8 @@ REASONS = {
     "failed": "阶段未通过。",
     "build_failed": "构建阶段未通过。",
     "target_failed": "Target 启动或检查阶段未通过。",
+    "fixed_baseline_failed": "修复基线没有达到预期的漏洞不可复现对照。",
+    "fixed_work_missing": "缺少单独构建的上游修复基线工作目录。",
     "environment_scripts_missing": "任务环境脚本缺失，相关阶段未执行。",
     "delivery_failed": "策略交付阶段未通过。",
     "load_failed": "Target 策略加载阶段未通过。",
@@ -78,6 +80,7 @@ REASONS = {
 FEEDBACK_REASON = {
     "model_output_valid": "failed", "policy_build": "build_failed",
     "target_booted": "target_failed", "baseline_vulnerable": "target_failed",
+    "baseline_fixed": "fixed_baseline_failed",
     "artifact_delivery": "delivery_failed", "target_load_success": "load_failed",
     "poc_blocked": "poc_failed", "normal_path": "normal_path_failed",
     "policy_unloaded": "unload_failed", "baseline_restored": "unload_failed",
@@ -221,8 +224,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--runs-dir", type=Path, default=RUNS)
     ap.add_argument("--timeout", type=int, default=180)
     args = ap.parse_args(argv)
-    if not 1024 <= args.target_port <= 65535:
-        ap.error("--target-port must be in 1024-65535")
+    if not 1024 <= args.target_port <= 65534:
+        ap.error("--target-port must be in 1024-65534 so the adjacent normal-path port remains valid")
     try:
         env = read_env(args.env_file)
     except OSError as exc:
@@ -297,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
         (out / "feedback.txt").write_text(feedback + "\n", encoding="utf-8")
         checks = {k: v["status"] for k, v in phases.items()}
         environment_ready = all(checks[name] == "pass"
-                                for name in ("target_booted", "baseline_vulnerable", "target_cleaned"))
+                                for name in ("target_booted", "baseline_vulnerable", "baseline_fixed", "target_cleaned"))
         experiment_complete = checks["model_output_valid"] == "pass" and all(checks[name] in {"pass", "fail"} for name in (
             "model_output_valid", "policy_build", "artifact_delivery", "target_load_success",
             "poc_blocked", "normal_path", "policy_unloaded", "baseline_restored"))
@@ -311,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
         stage_names = {
             "model_output_valid": "model_output", "policy_build": "build",
             "target_booted": "target_setup", "baseline_vulnerable": "baseline",
-            "artifact_delivery": "delivery", "target_load_success": "load",
+            "baseline_fixed": "fixed_baseline", "artifact_delivery": "delivery", "target_load_success": "load",
             "poc_blocked": "block", "normal_path": "normal_behavior",
             "policy_unloaded": "unload", "baseline_restored": "recovery",
             "target_cleaned": "cleanup",
@@ -327,7 +330,7 @@ def main(argv: list[str] | None = None) -> int:
     round_summaries = []
     for item in rounds:
         checks = item["checks"]
-        env_checks = ("target_booted", "baseline_vulnerable", "target_cleaned")
+        env_checks = ("target_booted", "baseline_vulnerable", "baseline_fixed", "target_cleaned")
         model_checks = ("model_output_valid", "policy_build", "artifact_delivery", "target_load_success",
                         "poc_blocked", "normal_path", "policy_unloaded", "baseline_restored")
         env_ok = all(checks.get(name) == "pass" for name in env_checks)
