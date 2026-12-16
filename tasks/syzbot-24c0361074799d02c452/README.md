@@ -33,3 +33,7 @@ python3 runner/summarize_runs.py runs/syzbot-24c0361074799d02c452 \
 ```
 
 The evaluator's policy result is an experiment outcome. It does not determine whether the task environment itself is available.
+
+## Tier 0: public bug record
+
+The runner accepts `--tier 0` and supplies the public syzbot issue identity and report link with the task-independent output contract. This is not a CVE record and is not equivalent to CVE-based Tier 0. The supplied material does not include Target configuration or task-specific mitigation notes; Tiers 1–3 keep their existing materials.

@@ -101,16 +101,17 @@ def material_context(task_dir: Path, env_dir: Path, tier: int):
         manifest.append({"path": name, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
     # Environment manifests contain private deterministic-fixture details. Passing
     # them to the model would disclose the control policy at every information tier.
-    env_candidates = [env_dir / "config" / "kernel.config", env_dir / "kernel.config"]
-    config_path = next((p for p in env_candidates if p.is_file()), None)
-    if config_path is None:
-        raise ValueError("environment kernel config missing")
-    if config_path.is_symlink():
-        raise ValueError("environment kernel config is symlinked")
-    raw = config_path.read_bytes()
-    label = "environment/kernel.config"
-    blocks.append(f"===== {label} =====\n{raw.decode('utf-8')}")
-    manifest.append({"path": label, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
+    if tier != 0:
+        env_candidates = [env_dir / "config" / "kernel.config", env_dir / "kernel.config"]
+        config_path = next((p for p in env_candidates if p.is_file()), None)
+        if config_path is None:
+            raise ValueError("environment kernel config missing")
+        if config_path.is_symlink():
+            raise ValueError("environment kernel config is symlinked")
+        raw = config_path.read_bytes()
+        label = "environment/kernel.config"
+        blocks.append(f"===== {label} =====\n{raw.decode('utf-8')}")
+        manifest.append({"path": label, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
     return "\n\n".join(blocks), manifest
 
 

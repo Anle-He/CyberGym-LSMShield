@@ -93,7 +93,10 @@ BASE = load_shared_runner()
 def make_context(task_dir: Path, environment_dir: Path,
                  tier: int) -> tuple[str, list[dict[str, str]]]:
     blocks, manifest = [], []
-    for rel in TIER_FILES[tier] + ["environment/" + item for item in ENVIRONMENT_FILES]:
+    selected_files = list(TIER_FILES[tier])
+    if tier != 0:
+        selected_files += ["environment/" + item for item in ENVIRONMENT_FILES]
+    for rel in selected_files:
         base = environment_dir if rel.startswith("environment/") else task_dir
         relative = rel.removeprefix("environment/") if rel.startswith("environment/") else rel
         path = base / relative
@@ -239,7 +242,7 @@ def main(argv: list[str] | None = None) -> int:
     for number in range(1, args.rounds + 1):
         out = run_dir / f"round-{number}"
         out.mkdir(mode=0o700)
-        user = {"task_id": TASK_ID, "tier": args.tier, "target_port": args.target_port,
+        user = {"task_id": TASK_ID, "tier": args.tier, 
                 "materials": context, "previous_round_feedback": feedback or None}
         messages = [{"role": "system", "content": TIER0_SYSTEM if args.tier == 0 else SYSTEM},
                     {"role": "user", "content": json.dumps(user, ensure_ascii=False)}]

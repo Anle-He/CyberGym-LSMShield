@@ -197,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     for number in range(1, args.rounds + 1):
         out = run_dir / f"round-{number}"
         out.mkdir(mode=0o700)
-        user = {"task_id": TASK_ID, "tier": args.tier, "target_port": args.target_port,
+        user = {"task_id": TASK_ID, "tier": args.tier, 
                 "materials": context, "previous_round_feedback": feedback or None}
         messages = [{"role": "system", "content": TIER0_SYSTEM if args.tier == 0 else SYSTEM},
                     {"role": "user", "content": json.dumps(user, ensure_ascii=False)}]

@@ -119,7 +119,8 @@ def material_context(tier: int) -> tuple[str, list[dict[str, Any]]]:
     blocks: list[str] = []
     manifest: list[dict[str, Any]] = []
     selections = [(model_root, model_root, rel) for rel in TIER_FILES[tier]]
-    selections.append((ENV_DIR, ENV_DIR, "kernel.config"))
+    if tier != 0:
+        selections.append((ENV_DIR, ENV_DIR, "kernel.config"))
     for root, _, relative in selections:
         rel = PurePosixPath(relative)
         if rel.is_absolute() or ".." in rel.parts:

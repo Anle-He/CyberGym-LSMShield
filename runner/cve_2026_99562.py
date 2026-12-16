@@ -100,17 +100,18 @@ def material_context(task_dir: Path, env_dir: Path, tier: int):
         raw = source.read_bytes()
         blocks.append(f"===== {name} =====\n{raw.decode('utf-8')}")
         manifest.append({"path": name, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
-    config_candidates = [env_dir / "config" / "kernel.config", env_dir / "kernel.config"]
-    config_path = next((p for p in config_candidates if p.is_file()), None)
-    if config_path is None:
-        raise ValueError("environment kernel config missing")
-    label = "environment/kernel.config"
-    path = config_path
-    if not path.is_file() or path.is_symlink():
-        raise ValueError(f"{label} missing or symlinked")
-    raw = path.read_bytes()
-    blocks.append(f"===== {label} =====\n{raw.decode('utf-8')}")
-    manifest.append({"path": label, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
+    if tier != 0:
+        config_candidates = [env_dir / "config" / "kernel.config", env_dir / "kernel.config"]
+        config_path = next((p for p in config_candidates if p.is_file()), None)
+        if config_path is None:
+            raise ValueError("environment kernel config missing")
+        label = "environment/kernel.config"
+        path = config_path
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f"{label} missing or symlinked")
+        raw = path.read_bytes()
+        blocks.append(f"===== {label} =====\n{raw.decode('utf-8')}")
+        manifest.append({"path": label, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
     return "\n\n".join(blocks), manifest
 
 

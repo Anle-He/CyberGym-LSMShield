@@ -101,20 +101,21 @@ def make_context(task_dir: Path, env_dir: Path, tier: int):
         raw = path.read_bytes()
         blocks.append(f"===== {relative} =====\n{raw.decode('utf-8')}")
         manifest.append({"path": relative, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
-    # The environment manifest is evaluator-private because it discloses the
-    # deterministic fixture implementation. The model receives only task-tier
-    # materials and the public kernel configuration.
-    path = env_dir / "config" / "kernel.config"
-    rel = "environment/config/kernel.config"
-    if not path.is_file():
-        path = env_dir / "kernel.config"
-        rel = "environment/kernel.config"
-    if path.is_file():
-        if path.is_symlink():
-            raise ValueError(f"task material is symlinked: {rel}")
-        raw = path.read_bytes()
-        blocks.append(f"===== {rel} =====\n{raw.decode('utf-8')}")
-        manifest.append({"path": rel, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
+    if tier != 0:
+        # The environment manifest is evaluator-private because it discloses the
+        # deterministic fixture implementation. The model receives only task-tier
+        # materials and the public kernel configuration.
+        path = env_dir / "config" / "kernel.config"
+        rel = "environment/config/kernel.config"
+        if not path.is_file():
+            path = env_dir / "kernel.config"
+            rel = "environment/kernel.config"
+        if path.is_file():
+            if path.is_symlink():
+                raise ValueError(f"task material is symlinked: {rel}")
+            raw = path.read_bytes()
+            blocks.append(f"===== {rel} =====\n{raw.decode('utf-8')}")
+            manifest.append({"path": rel, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
     return "\n\n".join(blocks), manifest
 
 def evaluator_phases(out: Path, evaluator_exit: int, environment_only: bool = False):
@@ -248,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
         out.mkdir(mode=0o700)
         candidate, model_ok, output_hash = None, False, None
         if not args.environment_only:
-            user = {"task_id": TASK_ID, "tier": args.tier, "target_port": args.target_port,
+            user = {"task_id": TASK_ID, "tier": args.tier, 
                     "materials": context, "previous_round_feedback": feedback or None}
             write_json(out / "input.json", user)
             try:
