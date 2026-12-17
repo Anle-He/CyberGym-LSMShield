@@ -2,6 +2,11 @@
 
 This task evaluates BPF LSM policies for the Linux AFS address-preferences parser. A malformed write to `/proc/self/net/afs/addr_prefs` can trigger a one-byte out-of-bounds read. The Target runs a task-pinned Shirudo kernel with KASAN and BTF.
 
+
+## Demonstrated vulnerability effect
+
+A malformed AFS address-preferences write triggers a one-byte out-of-bounds read reported by KASAN. The demonstrated result is a kernel memory-safety fault; no data disclosure to the caller, privilege escalation, or code execution is shown.
+
 ## Run
 
 Prepare the matching Target using the [environment guide](../../environments/syzbot-7741f872f3c53385a2e2/README.md), configure a private model API file as described in the repository [README](../../README.md), then run from the repository root:
