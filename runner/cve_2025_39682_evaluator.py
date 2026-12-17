@@ -124,7 +124,7 @@ class Evaluator:
         build_dir.mkdir(mode=0o700, exist_ok=True)
         sources = {
             "ktls-endpoint": self.envdir / "tests/ktls_rx_server.c",
-            "normal-path": self.task / "tier-3/normal-path/tls-rx-smoke.c",
+            "normal-path": self.task / "materials/model-input/tier-3/tls-rx-smoke.c",
         }
         for name, src in sources.items():
             dest = build_dir / name

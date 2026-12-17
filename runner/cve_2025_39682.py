@@ -33,12 +33,12 @@ SYSTEM = (
     "and a license declaration. Return no markdown fences or text outside the JSON object."
 )
 TIER_FILES = {
-    0: ["tier-0/source-record.json"],
-    1: ["tier-1/task.md", "output.schema.json"],
-    2: ["tier-1/task.md", "output.schema.json", "tier-2/pov/Makefile", "tier-2/pov/pov.c"],
-    3: ["tier-1/task.md", "output.schema.json", "tier-2/pov/Makefile", "tier-2/pov/pov.c",
-        "tier-3/root-cause.md", "tier-3/normal-path/README.md",
-        "tier-3/normal-path/tls-rx-smoke.c"],
+    0: ["materials/model-input/tier-0/source-record.json"],
+    1: ["materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/output-contract.json"],
+    2: ["materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/output-contract.json", "materials/model-input/tier-2/pov/Makefile", "materials/model-input/tier-2/pov/pov.c"],
+    3: ["materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/output-contract.json", "materials/model-input/tier-2/pov/Makefile", "materials/model-input/tier-2/pov/pov.c",
+        "materials/model-input/tier-3/root-cause.md", "materials/model-input/tier-3/normal-control.md",
+        "materials/model-input/tier-3/tls-rx-smoke.c"],
 }
 TIER0_SYSTEM = (
     "Propose one Linux BPF LSM defense policy from the public vulnerability source record supplied below. "
