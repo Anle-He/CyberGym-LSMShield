@@ -2,6 +2,11 @@
 
 This task evaluates BPF LSM policies for a Linux kernel bounds error in the HID Cougar driver's report-descriptor fixup path. The Target uses QEMU `dummy_hcd` and `raw_gadget` to provide a software USB device; a physical Cougar keyboard is not required.
 
+
+## Demonstrated vulnerability effect
+
+The HID Cougar reproducer triggers a KASAN slab-out-of-bounds report in the disposable Target. The task demonstrates a kernel memory-safety fault and possible denial of service only; it does not demonstrate controlled disclosure, privilege escalation, or code execution.
+
 ## Run the experiment
 
 Prepare the Target using [the environment guide](../../environments/syzbot-24c0361074799d02c452/README.md), then run from the repository root with the model environment file configured as described in the top-level README:
