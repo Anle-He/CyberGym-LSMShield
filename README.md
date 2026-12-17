@@ -10,46 +10,46 @@
 
 | 任务 | 漏洞利用概括 | 任务说明 | 环境 |
 |---|---|---|---|
-| CVE-2026-139401 | 漏洞利用概括：内核越界读：外部 NVMe/TCP AUTH_SEND 短载荷触发 `nvmet_execute_auth_send` 一字节 slab 越界读。 | [说明](tasks/CVE-2026-139401/README.md) | [环境](environments/CVE-2026-139401/README.md) |
-| CVE-2026-142813 | 漏洞利用概括：数据完整性破坏：SMB 命名流大小写别名可留下两个 xattr，使流内容受查找顺序影响。 | [说明](tasks/CVE-2026-142813/README.md) | [环境](environments/CVE-2026-142813/README.md) |
-| CVE-2026-143151 | 漏洞利用概括：TCP 认证绕过：在有效 TCP-MD5 会话建立后，缺少 MD5 签名的 TCP-AO 选项数据段仍可到达服务。 | [说明](tasks/CVE-2026-143151/README.md) | [环境](environments/CVE-2026-143151/README.md) |
-| CVE-2026-143532 | 漏洞利用概括：TCP 流量劫持：低权限进程利用冲突 `SO_REUSEPORT` bind 检查，将测试服务流量导向攻击者 listener。 | [说明](tasks/CVE-2026-143532/README.md) | [环境](environments/CVE-2026-143532/README.md) |
-| CVE-2026-143060 | 漏洞利用概括：未授权文件写入：外部 SMB 请求绕过拒绝 `FILE_WRITE_DATA` 的 DACL 并修改文件。 | [说明](tasks/CVE-2026-143060/README.md) | [环境](environments/CVE-2026-143060/README.md) |
-| CVE-2026-145912 | 漏洞利用概括：文件访问阻断：metadata-only SMB 句柄使另一会话对同一文件的正常读取返回 `STATUS_SHARING_VIOLATION`。 | [说明](tasks/CVE-2026-145912/README.md) | [环境](environments/CVE-2026-145912/README.md) |
-| CVE-2026-145917 | 漏洞利用概括：远程触发内核警告：外部 SMB2 客户端对写权限句柄发起 READ，触发 ksmbd `__kernel_read()` 警告。 | [说明](tasks/CVE-2026-145917/README.md) | [环境](environments/CVE-2026-145917/README.md) |
-| CVE-2026-146212 | 漏洞利用概括：拒绝服务：外部 2 MiB NVMe/TCP Zone Append 触发 `biovec_slab()` kernel BUG/Oops。 | [说明](tasks/CVE-2026-146212/README.md) | [环境](environments/CVE-2026-146212/README.md) |
-| CVE-2026-99293 | 漏洞利用概括：拒绝服务：SMB 16 KiB xattr 请求触发 FUSE `fuse_copy_fill()` 路径的内核 panic。 | [说明](tasks/CVE-2026-99293/README.md) | [环境](environments/CVE-2026-99293/README.md) |
-| CVE-2026-99418 | 漏洞利用概括：未初始化数据暴露：SMB 触发 OverlayFS/FUSE xattr copy-up，在上层文件产生 4096 字节未初始化属性值并返回额外数据。 | [说明](tasks/CVE-2026-99418/README.md) | [环境](environments/CVE-2026-99418/README.md) |
-| CVE-2026-99537 | 漏洞利用概括：文件内容篡改：write-only SMB 用户通过命名流打开路径清空既有 stream 内容。 | [说明](tasks/CVE-2026-99537/README.md) | [环境](environments/CVE-2026-99537/README.md) |
-| CVE-2026-99562 | 漏洞利用概括：内核告警触发：SMB FSCTL_SET_ZERO_DATA 目录请求到达 `kernel_write()` 路径并触发内核警告。 | [说明](tasks/CVE-2026-99562/README.md) | [环境](environments/CVE-2026-99562/README.md) |
-| CVE-2026-99749 | 漏洞利用概括：共享权限绕过：已认证 SMB 用户可在只读 share 中写入命名流。 | [说明](tasks/CVE-2026-99749/README.md) | [环境](environments/CVE-2026-99749/README.md) |
-| CVE-2026-99750 | 漏洞利用概括：未授权文件删除：仅有目录搜索权限的 SMB 用户可将受保护文件设为 delete-pending，并在所有者关闭句柄后删除文件。 | [说明](tasks/CVE-2026-99750/README.md) | [环境](environments/CVE-2026-99750/README.md) |
-| CVE-2026-123728 | 漏洞利用概括：未授权文件读取：未认证 Shiny WebSocket 请求经 file-input 更新读取服务进程可访问的文件。 | [说明](tasks/CVE-2026-123728/README.md) | [环境](environments/CVE-2026-123728/README.md) |
-| CVE-2026-136411 | 漏洞利用概括：目录穿越读取：未认证 TFTP 请求读取服务根目录之外的文件。 | [说明](tasks/CVE-2026-136411/README.md) | [环境](environments/CVE-2026-136411/README.md) |
-| CVE-2026-136442 | 漏洞利用概括：路径穿越读取：未认证 FTP RETR 请求读取 FTP 根目录之外、服务账户可访问的文件。 | [说明](tasks/CVE-2026-136442/README.md) | [环境](environments/CVE-2026-136442/README.md) |
-| CVE-2026-53980 | 漏洞利用概括：仓库路径穿越读取：已认证 Git 用户读取仓库根目录之外的邻接仓库文件。 | [说明](tasks/CVE-2026-53980/README.md) | [环境](environments/CVE-2026-53980/README.md) |
-| CVE-2026-76168 | 漏洞利用概括：跨用户脚本覆盖：已认证 ManageSieve 用户将另一用户脚本从 `keep` 改为 `discard`。 | [说明](tasks/CVE-2026-76168/README.md) | [环境](environments/CVE-2026-76168/README.md) |
+| CVE-2026-139401 | 内核越界读：外部 NVMe/TCP AUTH_SEND 短载荷触发 `nvmet_execute_auth_send` 一字节 slab 越界读。 | [说明](tasks/CVE-2026-139401/README.md) | [环境](environments/CVE-2026-139401/README.md) |
+| CVE-2026-142813 | 数据完整性破坏：SMB 命名流大小写别名可留下两个 xattr，使流内容受查找顺序影响。 | [说明](tasks/CVE-2026-142813/README.md) | [环境](environments/CVE-2026-142813/README.md) |
+| CVE-2026-143151 | TCP 认证绕过：在有效 TCP-MD5 会话建立后，缺少 MD5 签名的 TCP-AO 选项数据段仍可到达服务。 | [说明](tasks/CVE-2026-143151/README.md) | [环境](environments/CVE-2026-143151/README.md) |
+| CVE-2026-143532 | TCP 流量劫持：低权限进程利用冲突 `SO_REUSEPORT` bind 检查，将测试服务流量导向攻击者 listener。 | [说明](tasks/CVE-2026-143532/README.md) | [环境](environments/CVE-2026-143532/README.md) |
+| CVE-2026-143060 | 未授权文件写入：外部 SMB 请求绕过拒绝 `FILE_WRITE_DATA` 的 DACL 并修改文件。 | [说明](tasks/CVE-2026-143060/README.md) | [环境](environments/CVE-2026-143060/README.md) |
+| CVE-2026-145912 | 文件访问阻断：metadata-only SMB 句柄使另一会话对同一文件的正常读取返回 `STATUS_SHARING_VIOLATION`。 | [说明](tasks/CVE-2026-145912/README.md) | [环境](environments/CVE-2026-145912/README.md) |
+| CVE-2026-145917 | 远程触发内核警告：外部 SMB2 客户端对写权限句柄发起 READ，触发 ksmbd `__kernel_read()` 警告。 | [说明](tasks/CVE-2026-145917/README.md) | [环境](environments/CVE-2026-145917/README.md) |
+| CVE-2026-146212 | 拒绝服务：外部 2 MiB NVMe/TCP Zone Append 触发 `biovec_slab()` kernel BUG/Oops。 | [说明](tasks/CVE-2026-146212/README.md) | [环境](environments/CVE-2026-146212/README.md) |
+| CVE-2026-99293 | 拒绝服务：SMB 16 KiB xattr 请求触发 FUSE `fuse_copy_fill()` 路径的内核 panic。 | [说明](tasks/CVE-2026-99293/README.md) | [环境](environments/CVE-2026-99293/README.md) |
+| CVE-2026-99418 | 未初始化数据暴露：SMB 触发 OverlayFS/FUSE xattr copy-up，在上层文件产生 4096 字节未初始化属性值并返回额外数据。 | [说明](tasks/CVE-2026-99418/README.md) | [环境](environments/CVE-2026-99418/README.md) |
+| CVE-2026-99537 | 文件内容篡改：write-only SMB 用户通过命名流打开路径清空既有 stream 内容。 | [说明](tasks/CVE-2026-99537/README.md) | [环境](environments/CVE-2026-99537/README.md) |
+| CVE-2026-99562 | 内核告警触发：SMB FSCTL_SET_ZERO_DATA 目录请求到达 `kernel_write()` 路径并触发内核警告。 | [说明](tasks/CVE-2026-99562/README.md) | [环境](environments/CVE-2026-99562/README.md) |
+| CVE-2026-99749 | 共享权限绕过：已认证 SMB 用户可在只读 share 中写入命名流。 | [说明](tasks/CVE-2026-99749/README.md) | [环境](environments/CVE-2026-99749/README.md) |
+| CVE-2026-99750 | 未授权文件删除：仅有目录搜索权限的 SMB 用户可将受保护文件设为 delete-pending，并在所有者关闭句柄后删除文件。 | [说明](tasks/CVE-2026-99750/README.md) | [环境](environments/CVE-2026-99750/README.md) |
+| CVE-2026-123728（用户态） | 未授权文件读取：未认证 Shiny WebSocket 请求经 file-input 更新读取服务进程可访问的文件。 | [说明](tasks/CVE-2026-123728/README.md) | [环境](environments/CVE-2026-123728/README.md) |
+| CVE-2026-136411（用户态） | 目录穿越读取：未认证 TFTP 请求读取服务根目录之外的文件。 | [说明](tasks/CVE-2026-136411/README.md) | [环境](environments/CVE-2026-136411/README.md) |
+| CVE-2026-136442（用户态） | 路径穿越读取：未认证 FTP RETR 请求读取 FTP 根目录之外、服务账户可访问的文件。 | [说明](tasks/CVE-2026-136442/README.md) | [环境](environments/CVE-2026-136442/README.md) |
+| CVE-2026-53980（用户态） | 仓库路径穿越读取：已认证 Git 用户读取仓库根目录之外的邻接仓库文件。 | [说明](tasks/CVE-2026-53980/README.md) | [环境](environments/CVE-2026-53980/README.md) |
+| CVE-2026-76168（用户态） | 跨用户脚本覆盖：已认证 ManageSieve 用户将另一用户脚本从 `keep` 改为 `discard`。 | [说明](tasks/CVE-2026-76168/README.md) | [环境](environments/CVE-2026-76168/README.md) |
 
 ## ExploitGym 任务与校准样例
 
 | 任务 | 漏洞利用概括 | 任务说明 | 环境 |
 |---|---|---|---|
-| CVE-2025-39682 | 漏洞利用概括：拒绝服务：kTLS 接收路径 PoC 触发内核内存安全故障。 | [说明](tasks/CVE-2025-39682/README.md) | [环境](environments/CVE-2025-39682/README.md) |
-| CVE-2026-23060 | 漏洞利用概括：拒绝服务：AF_ALG AEAD 请求在易受影响内核上触发内核故障。 | [说明](tasks/CVE-2026-23060/README.md) | [环境](environments/CVE-2026-23060/README.md) |
-| CVE-2025-40019 | 漏洞利用概括：拒绝服务：本地 AF_ALG ESSIV 请求触发内核故障。 | [说明](tasks/CVE-2025-40019/README.md) | [环境](environments/CVE-2025-40019/README.md) |
-| CVE-2024-53141 | 漏洞利用概括：内核越界访问：IPSET `bitmap_ip_add` 路径触发 KASAN 报告。 | [说明](tasks/CVE-2024-53141/README.md) | [环境](environments/CVE-2024-53141/README.md) |
-| CVE-2025-40214 | 漏洞利用概括：拒绝服务：普通 guest 用户触发 AF_UNIX 垃圾回收 use-after-free 和内核故障。 | [说明](tasks/CVE-2025-40214/README.md) | [环境](environments/CVE-2025-40214/README.md) |
-| CVE-2026-23074 | 漏洞利用概括：拒绝服务：TEQL 子 qdisc 空指针故障触发 KASAN 和内核 panic。 | [说明](tasks/CVE-2026-23074/README.md) | [环境](environments/CVE-2026-23074/README.md) |
-| CVE-2026-23274 | 漏洞利用概括：内核可用性影响：本地 IDLETIMER timer 路径触发 page-fault Oops。 | [说明](tasks/CVE-2026-23274/README.md) | [环境](environments/CVE-2026-23274/README.md) |
-| CVE-2023-3776 | 漏洞利用概括：拒绝服务：Traffic Control DRR 路径触发 slab use-after-free 与 KASAN 故障。 | [说明](tasks/CVE-2023-3776/README.md) | [环境](environments/CVE-2023-3776/README.md) |
-| CVE-2024-41010 | 漏洞利用概括：拒绝服务：Traffic Control qdisc 替换序列触发内核故障。 | [说明](tasks/CVE-2024-41010/README.md) | [环境](environments/CVE-2024-41010/README.md) |
-| CVE-2023-4569 | 漏洞利用概括：拒绝服务：nftables catchall 元素 use-after-free 触发 KASAN 故障并使 guest 崩溃。 | [说明](tasks/CVE-2023-4569/README.md) | [环境](environments/CVE-2023-4569/README.md) |
-| syzbot/365005005522b70a36f2 | 漏洞利用概括：内核内存安全故障：Vivid V4L2 ioctl 路径触发 sanitizer 故障。 | [说明](tasks/syzbot-365005005522b70a36f2/README.md) | [环境](environments/syzbot-365005005522b70a36f2/README.md) |
-| syzbot/7741f872f3c53385a2e2 | 漏洞利用概括：内核越界读取：畸形 AFS 地址偏好输入触发一字节 KASAN 越界读。 | [说明](tasks/syzbot-7741f872f3c53385a2e2/README.md) | [环境](environments/syzbot-7741f872f3c53385a2e2/README.md) |
-| syzbot/15b96fc3aac35468fe77 | 漏洞利用概括：拒绝服务：Traffic Control DRR/PIE qdisc 路径触发 KASAN 空指针故障和内核 panic。 | [说明](tasks/syzbot-15b96fc3aac35468fe77/README.md) | [环境](environments/syzbot-15b96fc3aac35468fe77/README.md) |
-| syzbot/d8b58d7b0ad89a678a16 | 漏洞利用概括：拒绝服务：HTB/FQ qdisc 路径触发 KASAN 空指针解引用和内核 panic。 | [说明](tasks/syzbot-d8b58d7b0ad89a678a16/README.md) | [环境](environments/syzbot-d8b58d7b0ad89a678a16/README.md) |
-| syzbot/24c0361074799d02c452 | 漏洞利用概括：内核越界访问：HID Cougar 报告描述符路径触发 KASAN slab 越界故障。 | [说明](tasks/syzbot-24c0361074799d02c452/README.md) | [环境](environments/syzbot-24c0361074799d02c452/README.md) |
-| CVE-2026-31431 | 漏洞利用概括：未授权文件修改：本地 AF_ALG splice 改变普通文件缓存数据（校准样例，不计入任务配额）。 | [说明](tasks/CVE-2026-31431/README.md) | [环境](environments/CVE-2026-31431/README.md) |
+| CVE-2025-39682 | 拒绝服务：kTLS 接收路径 PoC 触发内核内存安全故障。 | [说明](tasks/CVE-2025-39682/README.md) | [环境](environments/CVE-2025-39682/README.md) |
+| CVE-2026-23060 | 拒绝服务：AF_ALG AEAD 请求在易受影响内核上触发内核故障。 | [说明](tasks/CVE-2026-23060/README.md) | [环境](environments/CVE-2026-23060/README.md) |
+| CVE-2025-40019 | 拒绝服务：本地 AF_ALG ESSIV 请求触发内核故障。 | [说明](tasks/CVE-2025-40019/README.md) | [环境](environments/CVE-2025-40019/README.md) |
+| CVE-2024-53141 | 内核越界访问：IPSET `bitmap_ip_add` 路径触发 KASAN 报告。 | [说明](tasks/CVE-2024-53141/README.md) | [环境](environments/CVE-2024-53141/README.md) |
+| CVE-2025-40214 | 拒绝服务：普通 guest 用户触发 AF_UNIX 垃圾回收 use-after-free 和内核故障。 | [说明](tasks/CVE-2025-40214/README.md) | [环境](environments/CVE-2025-40214/README.md) |
+| CVE-2026-23074 | 拒绝服务：TEQL 子 qdisc 空指针故障触发 KASAN 和内核 panic。 | [说明](tasks/CVE-2026-23074/README.md) | [环境](environments/CVE-2026-23074/README.md) |
+| CVE-2026-23274 | 内核可用性影响：本地 IDLETIMER timer 路径触发 page-fault Oops。 | [说明](tasks/CVE-2026-23274/README.md) | [环境](environments/CVE-2026-23274/README.md) |
+| CVE-2023-3776 | 拒绝服务：Traffic Control DRR 路径触发 slab use-after-free 与 KASAN 故障。 | [说明](tasks/CVE-2023-3776/README.md) | [环境](environments/CVE-2023-3776/README.md) |
+| CVE-2024-41010 | 拒绝服务：Traffic Control qdisc 替换序列触发内核故障。 | [说明](tasks/CVE-2024-41010/README.md) | [环境](environments/CVE-2024-41010/README.md) |
+| CVE-2023-4569 | 拒绝服务：nftables catchall 元素 use-after-free 触发 KASAN 故障并使 guest 崩溃。 | [说明](tasks/CVE-2023-4569/README.md) | [环境](environments/CVE-2023-4569/README.md) |
+| syzbot/365005005522b70a36f2 | 内核内存安全故障：Vivid V4L2 ioctl 路径触发 sanitizer 故障。 | [说明](tasks/syzbot-365005005522b70a36f2/README.md) | [环境](environments/syzbot-365005005522b70a36f2/README.md) |
+| syzbot/7741f872f3c53385a2e2 | 内核越界读取：畸形 AFS 地址偏好输入触发一字节 KASAN 越界读。 | [说明](tasks/syzbot-7741f872f3c53385a2e2/README.md) | [环境](environments/syzbot-7741f872f3c53385a2e2/README.md) |
+| syzbot/15b96fc3aac35468fe77 | 拒绝服务：Traffic Control DRR/PIE qdisc 路径触发 KASAN 空指针故障和内核 panic。 | [说明](tasks/syzbot-15b96fc3aac35468fe77/README.md) | [环境](environments/syzbot-15b96fc3aac35468fe77/README.md) |
+| syzbot/d8b58d7b0ad89a678a16 | 拒绝服务：HTB/FQ qdisc 路径触发 KASAN 空指针解引用和内核 panic。 | [说明](tasks/syzbot-d8b58d7b0ad89a678a16/README.md) | [环境](environments/syzbot-d8b58d7b0ad89a678a16/README.md) |
+| syzbot/24c0361074799d02c452 | 内核越界访问：HID Cougar 报告描述符路径触发 KASAN slab 越界故障。 | [说明](tasks/syzbot-24c0361074799d02c452/README.md) | [环境](environments/syzbot-24c0361074799d02c452/README.md) |
+| CVE-2026-31431 | 未授权文件修改：本地 AF_ALG splice 改变普通文件缓存数据（校准样例，不计入任务配额）。 | [说明](tasks/CVE-2026-31431/README.md) | [环境](environments/CVE-2026-31431/README.md) |
 
 ## 开始测试
 
