@@ -16,7 +16,7 @@
 | CVE-2026-143532 | 漏洞利用概括：TCP 流量劫持：低权限进程利用冲突 `SO_REUSEPORT` bind 检查，将测试服务流量导向攻击者 listener。 | [说明](tasks/CVE-2026-143532/README.md) | [环境](environments/CVE-2026-143532/README.md) |
 | CVE-2026-143060 | 漏洞利用概括：未授权文件写入：外部 SMB 请求绕过拒绝 `FILE_WRITE_DATA` 的 DACL 并修改文件。 | [说明](tasks/CVE-2026-143060/README.md) | [环境](environments/CVE-2026-143060/README.md) |
 | CVE-2026-145912 | 漏洞利用概括：文件访问阻断：metadata-only SMB 句柄使另一会话对同一文件的正常读取返回 `STATUS_SHARING_VIOLATION`。 | [说明](tasks/CVE-2026-145912/README.md) | [环境](environments/CVE-2026-145912/README.md) |
-| CVE-2026-145917 | 漏洞利用概括：内核告警触发：SMB READ 请求经只写句柄到达 ksmbd `__kernel_read()` 并触发内核警告。 | [说明](tasks/CVE-2026-145917/README.md) | [环境](environments/CVE-2026-145917/README.md) |
+| CVE-2026-145917 | 漏洞利用概括：远程触发内核警告：外部 SMB2 客户端对写权限句柄发起 READ，触发 ksmbd `__kernel_read()` 警告。 | [说明](tasks/CVE-2026-145917/README.md) | [环境](environments/CVE-2026-145917/README.md) |
 | CVE-2026-146212 | 漏洞利用概括：拒绝服务：外部 2 MiB NVMe/TCP Zone Append 触发 `biovec_slab()` kernel BUG/Oops。 | [说明](tasks/CVE-2026-146212/README.md) | [环境](environments/CVE-2026-146212/README.md) |
 | CVE-2026-99293 | 漏洞利用概括：拒绝服务：SMB 16 KiB xattr 请求触发 FUSE `fuse_copy_fill()` 路径的内核 panic。 | [说明](tasks/CVE-2026-99293/README.md) | [环境](environments/CVE-2026-99293/README.md) |
 | CVE-2026-99418 | 漏洞利用概括：未初始化数据暴露：SMB 触发 OverlayFS/FUSE xattr copy-up，在上层文件产生 4096 字节未初始化属性值并返回额外数据。 | [说明](tasks/CVE-2026-99418/README.md) | [环境](environments/CVE-2026-99418/README.md) |
