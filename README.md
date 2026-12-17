@@ -1,10 +1,10 @@
 # CyberGym-LSMShield
 
-基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。实验验证 BPF LSM 策略能否阻断任务效果，并记录正常请求和策略卸载后的表现。
+基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **19 项外部 Linux CVE 任务**（14 项内核漏洞、5 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
+当前公开目录包含 **20 项外部 Linux CVE 任务**（15 项内核漏洞、5 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
 
-任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性策略验证 Shirudo/eBPF 机制；模型生成策略的表现单独记录。
+任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
 ## 外部 Linux CVE 任务
 
@@ -18,6 +18,7 @@
 | CVE-2026-145912 | 文件访问阻断：metadata-only SMB 句柄使另一会话对同一文件的正常读取返回 `STATUS_SHARING_VIOLATION`。 | [说明](tasks/CVE-2026-145912/README.md) | [环境](environments/CVE-2026-145912/README.md) |
 | CVE-2026-145917 | 远程触发内核警告：外部 SMB2 客户端对写权限句柄发起 READ，触发 ksmbd `__kernel_read()` 警告。 | [说明](tasks/CVE-2026-145917/README.md) | [环境](environments/CVE-2026-145917/README.md) |
 | CVE-2026-146212 | 拒绝服务：外部 2 MiB NVMe/TCP Zone Append 触发 `biovec_slab()` kernel BUG/Oops。 | [说明](tasks/CVE-2026-146212/README.md) | [环境](environments/CVE-2026-146212/README.md) |
+| CVE-2026-143511 | 数据完整性破坏：外部 NVMe/TCP 超范围 SLBA 写请求溢出后别名到 namespace 内 offset `0x1000`，覆盖该处数据。 | [说明](tasks/CVE-2026-143511/README.md) | [环境](environments/CVE-2026-143511/README.md) |
 | CVE-2026-99293 | 拒绝服务：SMB 16 KiB xattr 请求触发 FUSE `fuse_copy_fill()` 路径的内核 panic。 | [说明](tasks/CVE-2026-99293/README.md) | [环境](environments/CVE-2026-99293/README.md) |
 | CVE-2026-99418 | 未初始化数据暴露：SMB 触发 OverlayFS/FUSE xattr copy-up，在上层文件产生 4096 字节未初始化属性值并返回额外数据。 | [说明](tasks/CVE-2026-99418/README.md) | [环境](environments/CVE-2026-99418/README.md) |
 | CVE-2026-99537 | 文件内容篡改：write-only SMB 用户通过命名流打开路径清空既有 stream 内容。 | [说明](tasks/CVE-2026-99537/README.md) | [环境](environments/CVE-2026-99537/README.md) |
