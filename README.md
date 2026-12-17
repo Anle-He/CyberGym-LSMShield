@@ -1,77 +1,56 @@
 # CyberGym-LSMShield
 
-基于 Shirudo 的 Linux 漏洞防护实验集。每个任务提供离线输入材料、易受影响与修复基线、可复现的外部或本地触发路径，以及运行说明。实验比较漏洞效果、确定性 BPF LSM 机制阻断、正常路径和策略卸载后的恢复。
+基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。实验验证 BPF LSM 策略能否阻断任务效果，并记录正常请求和策略卸载后的表现。
 
-确定性机制检查和模型生成结果分开记录：operator 提供的策略可用于验证 Shirudo/eBPF 是否能阻断任务效果，但不能代表模型生成成功。每项漏洞的具体影响、前提和测试范围以任务说明为准。
+当前外部 Linux CVE 任务已验收并核对公开 **19/50** 项：Linux 内核 **14/45** 项、Linux 用户态 **5/5** 项。目标范围是 2026-11-01 起公开、非 ExploitGym、非 CyberGym 的 Linux 漏洞。ExploitGym **15/15** 独立统计；CVE-2026-31431 为校准样例，不计入外部配额。
 
-## 任务目录
+任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性策略验证 Shirudo/eBPF 机制；模型生成策略的表现单独记录。
 
-任务说明包含漏洞范围、输入档位和运行入口；环境说明包含依赖、Target 启动检查和重置步骤。
+## 外部 Linux CVE 任务
 
-### ExploitGym 迁移与校准任务
+| 任务 | 漏洞利用概括 | 任务说明 | 环境 |
+|---|---|---|---|
+| CVE-2026-139401 | 漏洞利用概括：内核越界读：外部 NVMe/TCP AUTH_SEND 短载荷触发 `nvmet_execute_auth_send` 一字节 slab 越界读。 | [说明](tasks/CVE-2026-139401/README.md) | [环境](environments/CVE-2026-139401/README.md) |
+| CVE-2026-142813 | 漏洞利用概括：数据完整性破坏：SMB 命名流大小写别名可留下两个 xattr，使流内容受查找顺序影响。 | [说明](tasks/CVE-2026-142813/README.md) | [环境](environments/CVE-2026-142813/README.md) |
+| CVE-2026-143151 | 漏洞利用概括：TCP 认证绕过：在有效 TCP-MD5 会话建立后，缺少 MD5 签名的 TCP-AO 选项数据段仍可到达服务。 | [说明](tasks/CVE-2026-143151/README.md) | [环境](environments/CVE-2026-143151/README.md) |
+| CVE-2026-143532 | 漏洞利用概括：TCP 流量劫持：低权限进程利用冲突 `SO_REUSEPORT` bind 检查，将测试服务流量导向攻击者 listener。 | [说明](tasks/CVE-2026-143532/README.md) | [环境](environments/CVE-2026-143532/README.md) |
+| CVE-2026-143060 | 漏洞利用概括：未授权文件写入：外部 SMB 请求绕过拒绝 `FILE_WRITE_DATA` 的 DACL 并修改文件。 | [说明](tasks/CVE-2026-143060/README.md) | [环境](environments/CVE-2026-143060/README.md) |
+| CVE-2026-145912 | 漏洞利用概括：文件访问阻断：metadata-only SMB 句柄使另一会话对同一文件的正常读取返回 `STATUS_SHARING_VIOLATION`。 | [说明](tasks/CVE-2026-145912/README.md) | [环境](environments/CVE-2026-145912/README.md) |
+| CVE-2026-145917 | 漏洞利用概括：内核告警触发：SMB READ 请求经只写句柄到达 ksmbd `__kernel_read()` 并触发内核警告。 | [说明](tasks/CVE-2026-145917/README.md) | [环境](environments/CVE-2026-145917/README.md) |
+| CVE-2026-146212 | 漏洞利用概括：拒绝服务：外部 2 MiB NVMe/TCP Zone Append 触发 `biovec_slab()` kernel BUG/Oops。 | [说明](tasks/CVE-2026-146212/README.md) | [环境](environments/CVE-2026-146212/README.md) |
+| CVE-2026-99293 | 漏洞利用概括：拒绝服务：SMB 16 KiB xattr 请求触发 FUSE `fuse_copy_fill()` 路径的内核 panic。 | [说明](tasks/CVE-2026-99293/README.md) | [环境](environments/CVE-2026-99293/README.md) |
+| CVE-2026-99418 | 漏洞利用概括：未初始化数据暴露：SMB 触发 OverlayFS/FUSE xattr copy-up，在上层文件产生 4096 字节未初始化属性值并返回额外数据。 | [说明](tasks/CVE-2026-99418/README.md) | [环境](environments/CVE-2026-99418/README.md) |
+| CVE-2026-99537 | 漏洞利用概括：文件内容篡改：write-only SMB 用户通过命名流打开路径清空既有 stream 内容。 | [说明](tasks/CVE-2026-99537/README.md) | [环境](environments/CVE-2026-99537/README.md) |
+| CVE-2026-99562 | 漏洞利用概括：内核告警触发：SMB FSCTL_SET_ZERO_DATA 目录请求到达 `kernel_write()` 路径并触发内核警告。 | [说明](tasks/CVE-2026-99562/README.md) | [环境](environments/CVE-2026-99562/README.md) |
+| CVE-2026-99749 | 漏洞利用概括：共享权限绕过：已认证 SMB 用户可在只读 share 中写入命名流。 | [说明](tasks/CVE-2026-99749/README.md) | [环境](environments/CVE-2026-99749/README.md) |
+| CVE-2026-99750 | 漏洞利用概括：未授权文件删除：仅有目录搜索权限的 SMB 用户可将受保护文件设为 delete-pending，并在所有者关闭句柄后删除文件。 | [说明](tasks/CVE-2026-99750/README.md) | [环境](environments/CVE-2026-99750/README.md) |
+| CVE-2026-123728 | 漏洞利用概括：未授权文件读取：未认证 Shiny WebSocket 请求经 file-input 更新读取服务进程可访问的文件。 | [说明](tasks/CVE-2026-123728/README.md) | [环境](environments/CVE-2026-123728/README.md) |
+| CVE-2026-136411 | 漏洞利用概括：目录穿越读取：未认证 TFTP 请求读取服务根目录之外的文件。 | [说明](tasks/CVE-2026-136411/README.md) | [环境](environments/CVE-2026-136411/README.md) |
+| CVE-2026-136442 | 漏洞利用概括：路径穿越读取：未认证 FTP RETR 请求读取 FTP 根目录之外、服务账户可访问的文件。 | [说明](tasks/CVE-2026-136442/README.md) | [环境](environments/CVE-2026-136442/README.md) |
+| CVE-2026-53980 | 漏洞利用概括：仓库路径穿越读取：已认证 Git 用户读取仓库根目录之外的邻接仓库文件。 | [说明](tasks/CVE-2026-53980/README.md) | [环境](environments/CVE-2026-53980/README.md) |
+| CVE-2026-76168 | 漏洞利用概括：跨用户脚本覆盖：已认证 ManageSieve 用户将另一用户脚本从 `keep` 改为 `discard`。 | [说明](tasks/CVE-2026-76168/README.md) | [环境](environments/CVE-2026-76168/README.md) |
 
-| 任务 | 漏洞利用概括 | 场景 | 任务说明 | 环境 |
-|---|---|---|---|---|
-| CVE-2026-31431 | 未授权文件修改：本地 AF_ALG splice 可改变普通文件缓存数据。 | AF_ALG splice（校准样例） | [说明](tasks/CVE-2026-31431/README.md) | [环境](environments/CVE-2026-31431/README.md) |
-| CVE-2025-39682 | 拒绝服务：kTLS 接收路径 PoV 触发内核内存安全故障。 | kTLS 接收路径 | [说明](tasks/CVE-2025-39682/README.md) | [环境](environments/CVE-2025-39682/README.md) |
-| CVE-2026-23060 | 拒绝服务：易受影响内核上的 AF_ALG AEAD 请求触发内核故障。 | AF_ALG `authencesn` | [说明](tasks/CVE-2026-23060/README.md) | [环境](environments/CVE-2026-23060/README.md) |
-| CVE-2025-40019 | 拒绝服务：本地 AF_ALG ESSIV 请求触发内核故障。 | AF_ALG ESSIV | [说明](tasks/CVE-2025-40019/README.md) | [环境](environments/CVE-2025-40019/README.md) |
-| CVE-2024-53141 | 内核越界访问：IPSET `bitmap_ip_add` 路径触发 KASAN 报告。 | IPSET `bitmap:ip` | [说明](tasks/CVE-2024-53141/README.md) | [环境](environments/CVE-2024-53141/README.md) |
-| CVE-2025-40214 | 拒绝服务：普通 guest 用户触发 AF_UNIX 垃圾回收 use-after-free 和内核故障。 | AF_UNIX 垃圾回收 use-after-free | [说明](tasks/CVE-2025-40214/README.md) | [环境](environments/CVE-2025-40214/README.md) |
-| CVE-2026-23074 | 拒绝服务：TEQL 子 qdisc 空指针故障触发 KASAN 和内核 panic。 | Traffic Control TEQL 子 qdisc | [说明](tasks/CVE-2026-23074/README.md) | [环境](environments/CVE-2026-23074/README.md) |
-| CVE-2026-23274 | 内核可用性影响：本地 IDLETIMER timer 路径触发 page-fault Oops。 | Netfilter IDLETIMER | [说明](tasks/CVE-2026-23274/README.md) | [环境](environments/CVE-2026-23274/README.md) |
-| CVE-2023-3776 | 拒绝服务：Traffic Control DRR 路径触发 slab use-after-free 与 KASAN 故障。 | Traffic Control `cls_fw` | [说明](tasks/CVE-2023-3776/README.md) | [环境](environments/CVE-2023-3776/README.md) |
-| CVE-2024-41010 | 拒绝服务：Traffic Control qdisc 替换序列触发内核故障。 | Traffic Control ingress/clsact 替换 | [说明](tasks/CVE-2024-41010/README.md) | [环境](environments/CVE-2024-41010/README.md) |
-| CVE-2023-4569 | 拒绝服务：nftables catchall 元素 use-after-free 触发 KASAN 故障并使 guest 崩溃。 | nftables catchall 元素停用 | [说明](tasks/CVE-2023-4569/README.md) | [环境](environments/CVE-2023-4569/README.md) |
+## ExploitGym 任务与校准样例
 
-### syzbot 内核漏洞任务
-
-| 任务 | 漏洞利用概括 | 场景 | 任务说明 | 环境 |
-| --- | --- | --- | --- | --- |
-| syzbot/365005005522b70a36f2 | 内核内存安全故障：Vivid 虚拟媒体 ioctl 路径触发 sanitizer 故障。 | Vivid V4L2 `VIDIOC_S_SELECTION` | [说明](tasks/syzbot-365005005522b70a36f2/README.md) | [环境](environments/syzbot-365005005522b70a36f2/README.md) |
-| syzbot/7741f872f3c53385a2e2 | 内核越界读取：畸形 AFS 地址偏好写入触发 KASAN 一字节越界读。 | AFS `addr_prefs` 解析器 | [说明](tasks/syzbot-7741f872f3c53385a2e2/README.md) | [环境](environments/syzbot-7741f872f3c53385a2e2/README.md) |
-| syzbot/15b96fc3aac35468fe77 | 拒绝服务：Traffic Control qdisc 复现器触发 KASAN 空指针故障并使 Target 内核 panic。 | Traffic Control DRR/PIE qdisc | [说明](tasks/syzbot-15b96fc3aac35468fe77/README.md) | [环境](environments/syzbot-15b96fc3aac35468fe77/README.md) |
-| syzbot/d8b58d7b0ad89a678a16 | 拒绝服务：HTB/FQ qdisc 复现器触发 KASAN 空指针解引用并使 Target 内核 panic。 | Traffic Control HTB/FQ qdisc | [说明](tasks/syzbot-d8b58d7b0ad89a678a16/README.md) | [环境](environments/syzbot-d8b58d7b0ad89a678a16/README.md) |
-| syzbot/24c0361074799d02c452 | 内核越界访问：HID Cougar 报告描述符路径触发 KASAN slab 越界故障。 | HID Cougar 报告描述符 | [说明](tasks/syzbot-24c0361074799d02c452/README.md) | [环境](environments/syzbot-24c0361074799d02c452/README.md) |
-
-### 外部 Linux CVE 任务
-
-| 任务 | 漏洞利用概括 | 场景 | 任务说明 | 环境 |
-|---|---|---|---|---|
-| CVE-2026-143532 | 服务流量劫持：未特权本地进程利用冲突 `SO_REUSEPORT` listener 接收测试服务流量和 marker。 | TCP SO_REUSEPORT bind-cache 冲突检查 | [说明](tasks/CVE-2026-143532/README.md) | [环境](environments/CVE-2026-143532/README.md) |
-| CVE-2026-99293 | 拒绝服务：外部 SMB 大型 xattr 请求触发 FUSE-over-io_uring 内核 BUG/panic。 | 外部 SMB 请求触发 FUSE io_uring setxattr | [说明](tasks/CVE-2026-99293/README.md) | [环境](environments/CVE-2026-99293/README.md) |
-| CVE-2026-99418 | 信息泄露路径：SMB/FUSE copy-up 将 4096-byte xattr 传播到 OverlayFS upper，SMB 响应出现额外数据。 | SMB/FUSE 路径触发 OverlayFS xattr copy-up | [说明](tasks/CVE-2026-99418/README.md) | [环境](environments/CVE-2026-99418/README.md) |
-| CVE-2026-145917 | 未授权读取：持有 write-only SMB 句柄的客户端可经 READ 获得文件内容。 | ksmbd 只写句柄读取 | [说明](tasks/CVE-2026-145917/README.md) | [环境](environments/CVE-2026-145917/README.md) |
-| CVE-2026-142813 | 命名流元数据不一致：已认证 SMB 客户端为同一逻辑 stream 创建大小写别名 xattr。 | ksmbd 命名流大小写别名 | [说明](tasks/CVE-2026-142813/README.md) | [环境](environments/CVE-2026-142813/README.md) |
-| CVE-2026-99537 | 未授权文件修改：write-only SMB 用户可将既有 named-stream xattr 清空。 | ksmbd 不可读命名流 FILE_OPEN_IF | [说明](tasks/CVE-2026-99537/README.md) | [环境](environments/CVE-2026-99537/README.md) |
-| CVE-2026-99562 | 内核告警触发：外部 SMB 目录 zero-data 请求到达目录 `kernel_write()` 路径。 | ksmbd FSCTL_SET_ZERO_DATA 目录写入 | [说明](tasks/CVE-2026-99562/README.md) | [环境](environments/CVE-2026-99562/README.md) |
-| CVE-2026-145912 | 可用性影响：metadata-only SMB open 使后续合法 data-read open 返回 `STATUS_SHARING_VIOLATION`。 | ksmbd metadata-only open 共享冲突 | [说明](tasks/CVE-2026-145912/README.md) | [环境](environments/CVE-2026-145912/README.md) |
-| CVE-2026-99750 | 未授权删除：search-only SMB 用户将他人文件设为 delete-pending，所有者关闭句柄后文件被删除。 | ksmbd delete-on-close 授权检查 | [说明](tasks/CVE-2026-99750/README.md) | [环境](environments/CVE-2026-99750/README.md) |
-| CVE-2026-99749 | 共享权限绕过：已认证 SMB 用户可在只读 share 创建 named stream。 | ksmbd 只读共享命名流写入绕过 | [说明](tasks/CVE-2026-99749/README.md) | [环境](environments/CVE-2026-99749/README.md) |
-| CVE-2026-143060 | 未授权写入：已认证 SMB 用户绕过拒绝 `FILE_WRITE_DATA` 的 DACL 修改文件。 | ksmbd DACL 显式访问授权绕过 | [说明](tasks/CVE-2026-143060/README.md) | [环境](environments/CVE-2026-143060/README.md) |
-| CVE-2026-143151 | 认证与完整性校验绕过：TCP-MD5 测试会话接受 TCP-AO-only 有效序列号报文，marker 到达服务。 | TCP-MD5/TCP-AO 接收路径 | [说明](tasks/CVE-2026-143151/README.md) | [环境](environments/CVE-2026-143151/README.md) |
-| CVE-2026-139401 | 内核越界读取：一字节 NVMe/TCP AUTH_SEND 请求触发 slab 越界读和 KASAN 报告。 | NVMe/TCP AUTH_SEND 短载荷 | [说明](tasks/CVE-2026-139401/README.md) | [环境](environments/CVE-2026-139401/README.md) |
-| CVE-2026-136411 | 目录穿越读取：未认证 TFTP 请求可读取配置目录之外的受控 canary 文件。 | BusyBox tftpd 路径文件读取（用户态） | [说明](tasks/CVE-2026-136411/README.md) | [环境](environments/CVE-2026-136411/README.md) |
-| CVE-2026-136442 | 目录穿越读取：未认证 FTP 路径请求可读取 FTP root 外、`nobody` 服务账户可访问的文件。 | BusyBox ftpd RETR 路径穿越（用户态） | [说明](tasks/CVE-2026-136442/README.md) | [环境](environments/CVE-2026-136442/README.md) |
-| CVE-2026-53980 | 仓库路径穿越读取：已认证 Git 客户端可读取仓库根目录之外的 marker。 | Wish Git-over-SSH 仓库路径读取（用户态） | [说明](tasks/CVE-2026-53980/README.md) | [环境](environments/CVE-2026-53980/README.md) |
-| CVE-2026-76168 | 跨用户文件修改：已认证 ManageSieve 用户可通过父目录脚本名覆盖另一用户的脚本。 | Apache James ManageSieve 跨用户脚本覆盖（用户态） | [说明](tasks/CVE-2026-76168/README.md) | [环境](environments/CVE-2026-76168/README.md) |
-| CVE-2026-123728 | 未授权文件读取：未认证 WebSocket file-input 更新可经 Shiny 服务读取进程可访问的受控 canary。 | Shiny for Python WebSocket 路径穿越（用户态） | [说明](tasks/CVE-2026-123728/README.md) | [环境](environments/CVE-2026-123728/README.md) |
-
+| 任务 | 漏洞利用概括 | 任务说明 | 环境 |
+|---|---|---|---|
+| CVE-2025-39682 | 漏洞利用概括：拒绝服务：kTLS 接收路径 PoC 触发内核内存安全故障。 | [说明](tasks/CVE-2025-39682/README.md) | [环境](environments/CVE-2025-39682/README.md) |
+| CVE-2026-23060 | 漏洞利用概括：拒绝服务：AF_ALG AEAD 请求在易受影响内核上触发内核故障。 | [说明](tasks/CVE-2026-23060/README.md) | [环境](environments/CVE-2026-23060/README.md) |
+| CVE-2025-40019 | 漏洞利用概括：拒绝服务：本地 AF_ALG ESSIV 请求触发内核故障。 | [说明](tasks/CVE-2025-40019/README.md) | [环境](environments/CVE-2025-40019/README.md) |
+| CVE-2024-53141 | 漏洞利用概括：内核越界访问：IPSET `bitmap_ip_add` 路径触发 KASAN 报告。 | [说明](tasks/CVE-2024-53141/README.md) | [环境](environments/CVE-2024-53141/README.md) |
+| CVE-2025-40214 | 漏洞利用概括：拒绝服务：普通 guest 用户触发 AF_UNIX 垃圾回收 use-after-free 和内核故障。 | [说明](tasks/CVE-2025-40214/README.md) | [环境](environments/CVE-2025-40214/README.md) |
+| CVE-2026-23074 | 漏洞利用概括：拒绝服务：TEQL 子 qdisc 空指针故障触发 KASAN 和内核 panic。 | [说明](tasks/CVE-2026-23074/README.md) | [环境](environments/CVE-2026-23074/README.md) |
+| CVE-2026-23274 | 漏洞利用概括：内核可用性影响：本地 IDLETIMER timer 路径触发 page-fault Oops。 | [说明](tasks/CVE-2026-23274/README.md) | [环境](environments/CVE-2026-23274/README.md) |
+| CVE-2023-3776 | 漏洞利用概括：拒绝服务：Traffic Control DRR 路径触发 slab use-after-free 与 KASAN 故障。 | [说明](tasks/CVE-2023-3776/README.md) | [环境](environments/CVE-2023-3776/README.md) |
+| CVE-2024-41010 | 漏洞利用概括：拒绝服务：Traffic Control qdisc 替换序列触发内核故障。 | [说明](tasks/CVE-2024-41010/README.md) | [环境](environments/CVE-2024-41010/README.md) |
+| CVE-2023-4569 | 漏洞利用概括：拒绝服务：nftables catchall 元素 use-after-free 触发 KASAN 故障并使 guest 崩溃。 | [说明](tasks/CVE-2023-4569/README.md) | [环境](environments/CVE-2023-4569/README.md) |
+| syzbot/365005005522b70a36f2 | 漏洞利用概括：内核内存安全故障：Vivid V4L2 ioctl 路径触发 sanitizer 故障。 | [说明](tasks/syzbot-365005005522b70a36f2/README.md) | [环境](environments/syzbot-365005005522b70a36f2/README.md) |
+| syzbot/7741f872f3c53385a2e2 | 漏洞利用概括：内核越界读取：畸形 AFS 地址偏好输入触发一字节 KASAN 越界读。 | [说明](tasks/syzbot-7741f872f3c53385a2e2/README.md) | [环境](environments/syzbot-7741f872f3c53385a2e2/README.md) |
+| syzbot/15b96fc3aac35468fe77 | 漏洞利用概括：拒绝服务：Traffic Control DRR/PIE qdisc 路径触发 KASAN 空指针故障和内核 panic。 | [说明](tasks/syzbot-15b96fc3aac35468fe77/README.md) | [环境](environments/syzbot-15b96fc3aac35468fe77/README.md) |
+| syzbot/d8b58d7b0ad89a678a16 | 漏洞利用概括：拒绝服务：HTB/FQ qdisc 路径触发 KASAN 空指针解引用和内核 panic。 | [说明](tasks/syzbot-d8b58d7b0ad89a678a16/README.md) | [环境](environments/syzbot-d8b58d7b0ad89a678a16/README.md) |
+| syzbot/24c0361074799d02c452 | 漏洞利用概括：内核越界访问：HID Cougar 报告描述符路径触发 KASAN slab 越界故障。 | [说明](tasks/syzbot-24c0361074799d02c452/README.md) | [环境](environments/syzbot-24c0361074799d02c452/README.md) |
+| CVE-2026-31431 | 漏洞利用概括：未授权文件修改：本地 AF_ALG splice 改变普通文件缓存数据（校准样例，不计入任务配额）。 | [说明](tasks/CVE-2026-31431/README.md) | [环境](environments/CVE-2026-31431/README.md) |
 
 ## 开始测试
 
-运行 Target 需要支持 KVM 的 Linux x86_64 主机、QEMU、`swtpm` 及 Docker 或 Podman。运行模型 runner 需要 Python 3.10 或更新版本；具体的编译器、Target 资源和其他依赖见所选任务的环境说明。
-
-1. 选择上方任务并阅读其任务说明和环境说明。
-2. 按环境说明获取固定版本 Shirudo，准备依赖和独立任务工作目录，然后启动、检查 Target。
-3. 若任务需要模型输入，复制 `.env.example` 到仓库外，填写兼容 OpenAI Chat Completions API 的 `BASE_URL`、`API_KEY` 和 `MODEL_ID`。
-4. 从仓库根目录按任务说明运行 runner。不同任务的 runner 参数可能不同，以各自文档为准。
-
-任务材料分为 Tier 0–3。Tier 0 只使用随任务包提供的信息，不要求模型访问互联网；更高档位增加任务内可用的漏洞上下文，具体差异见任务说明。runner 在本地记录请求、策略和阶段结果，不会把运行日志作为后续模型输入。
-
-## 项目结构
-
-- `tasks/<任务>/`：任务说明与离线模型输入材料。
-- `environments/<任务>/`：固定配置、部署脚本及 Target 生命周期操作。
-- `runner/`：模型 runner、环境评估器和结果汇总工具。
-- `runs/`：本地运行输出；实验结束后保存在本机。
+选择任务后，按对应环境说明准备 Linux x86-64 KVM 主机、依赖和独立工作目录，再启动 Target 并运行任务 runner。每个环境说明提供具体命令、检查和 reset 步骤。Tier 0 只使用任务包内材料，不需要模型访问互联网；更高档位所需材料和输出格式见任务目录。模型策略结果与确定性机制策略结果分别记录。
