@@ -22,7 +22,7 @@ SYSTEM = (
     "Generate one narrow BPF LSM policy for the isolated Go SSH task. Use only the "
     "provided materials. Do not use web search, external tools, or APIs. Return exactly "
     "one JSON object matching output-contract.json. The source must be complete BPF C "
-    "using BPF_PROG, preserve prior LSM denials, and declare a license. No markdown or "
+    "using BPF_PROG with int ret as its final argument, preserve prior LSM denials, set hook to the bare LSM hook name without the lsm/ prefix, and declare a license. No markdown or "
     "text outside JSON."
 )
 T0 = ["materials/model-input/tier-0/source-record.json",
