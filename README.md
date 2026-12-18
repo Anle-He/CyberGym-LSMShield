@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **26 项外部 Linux CVE 任务**（19 项内核漏洞、7 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
+当前公开目录包含 **27 项外部 Linux CVE 任务**（19 项内核漏洞、8 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -36,6 +36,7 @@
 | CVE-2026-76168（用户态） | 跨用户脚本覆盖：已认证 ManageSieve 用户将另一用户脚本从 `keep` 改为 `discard`。 | [说明](tasks/CVE-2026-76168/README.md) | [环境](environments/CVE-2026-76168/README.md) |
 | CVE-2025-29927（用户态） | 授权绕过：未认证外部 HTTP 请求携带 `x-middleware-subrequest` 绕过 Next.js 中间件鉴权读取受保护端点。 | [说明](tasks/CVE-2025-29927/README.md) | [环境](environments/CVE-2025-29927/README.md) |
 | CVE-2025-55182（用户态） | 远程代码执行：未认证外部 Next-Action multipart 请求触发 React Server Components Flight 反序列化原型链执行系统命令。 | [说明](tasks/CVE-2025-55182/README.md) | [环境](environments/CVE-2025-55182/README.md) |
+| CVE-2024-45337（用户态） | 授权绕过：Go `x/crypto/ssh` `v0.30.0` 公钥查询缓存错配导致 `guest` 会话保留 `admin` 状态读取受保护文件。 | [说明](tasks/CVE-2024-45337/README.md) | [环境](environments/CVE-2024-45337/README.md) |
 
 ## ExploitGym 任务与校准样例
 
