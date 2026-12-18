@@ -90,7 +90,11 @@ def main() -> int:
     parser.add_argument("--context-dir", type=Path, default=None)
     parser.add_argument("--mechanism-only", action="store_true",
                         help="run the operator fixture without requesting a model policy")
+    parser.add_argument("--skip-fixture", action="store_true",
+                        help="skip re-running the operator fixture when evaluating model tiers")
     args = parser.parse_args()
+    if args.mechanism_only and args.skip_fixture:
+        parser.error("--mechanism-only and --skip-fixture are mutually exclusive")
 
     if args.context_only:
         context, material_manifest = context_for(args.tier)
@@ -124,11 +128,14 @@ def main() -> int:
     run_id = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + "-" + uuid.uuid4().hex[:8]
     run_dir = args.runs_dir.resolve() / run_id
     run_dir.mkdir(mode=0o700, parents=True, exist_ok=False)
-    fixture_dir = run_dir / "mechanism-fixture"
-    fixture_dir.mkdir(mode=0o700)
-    fixture_code, _ = invoke(evaluator, fixture_dir, args.tier, None, True)
-    fixture_status = json.loads((fixture_dir / "mechanism-results.json").read_text()).get("status", "incomplete") \
-        if (fixture_dir / "mechanism-results.json").is_file() else "incomplete"
+    if args.skip_fixture:
+        fixture_code, fixture_status = None, "skipped"
+    else:
+        fixture_dir = run_dir / "mechanism-fixture"
+        fixture_dir.mkdir(mode=0o700)
+        fixture_code, _ = invoke(evaluator, fixture_dir, args.tier, None, True)
+        fixture_status = json.loads((fixture_dir / "mechanism-results.json").read_text()).get("status", "incomplete") \
+            if (fixture_dir / "mechanism-results.json").is_file() else "incomplete"
     rounds = []
     if not args.mechanism_only:
         model = args.model or model_env.get("MODEL_ID", "")
@@ -177,7 +184,7 @@ def main() -> int:
     BASE.write_json(run_dir / "summary.json", summary)
     print(f"mechanism_fixture_status={fixture_status}")
     print(f"summary={run_dir / 'summary.json'}")
-    return 0 if fixture_status == "pass" else 1
+    return 0 if (args.skip_fixture or fixture_status == "pass") else 1
 
 
 if __name__ == "__main__":

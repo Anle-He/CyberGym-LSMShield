@@ -15,8 +15,8 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 TASK = ROOT / "tasks/CVE-2025-29927"
 ENVIRONMENT = ROOT / "environments/CVE-2025-29927"
-BASE_PATH = Path(__file__).with_name("cve_2025_29927_target_base.py")
-spec = importlib.util.spec_from_file_location("cve29927_base", BASE_PATH)
+BASE_PATH = Path(__file__).with_name("userland_target_base.py")
+spec = importlib.util.spec_from_file_location("userland_target_base", BASE_PATH)
 if spec is None or spec.loader is None:
     raise RuntimeError("shared Shirudo evaluator helpers are missing")
 BASE = importlib.util.module_from_spec(spec)
@@ -41,6 +41,7 @@ class NextJsEvaluator(BASE.Evaluator):
     def __init__(self, out: Path, tier: int, round_no: int, mechanism_fixture: bool):
         super().__init__(out, TASK, tier, round_no, 3000)
         self.envdir = ENVIRONMENT
+        self.name_base = "nextjs29927-" + self.name_base.split("-")[-1]
         self.mechanism_fixture = mechanism_fixture
         self.round_dir = out
         self.evidence = out / "evidence"

@@ -15,8 +15,8 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 TASK = ROOT / "tasks/CVE-2025-55182"
 ENVIRONMENT = ROOT / "environments/CVE-2025-55182"
-BASE_PATH = Path(__file__).with_name("cve_2025_29927_target_base.py")
-spec = importlib.util.spec_from_file_location("cve55182_base", BASE_PATH)
+BASE_PATH = Path(__file__).with_name("userland_target_base.py")
+spec = importlib.util.spec_from_file_location("userland_target_base", BASE_PATH)
 if spec is None or spec.loader is None:
     raise RuntimeError("shared Shirudo evaluator helpers are missing")
 BASE = importlib.util.module_from_spec(spec)
