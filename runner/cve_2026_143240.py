@@ -27,6 +27,8 @@ EVALUATOR = RUNNER_DIR / "cve_2026_143240_evaluator.py"
 RUNS_DIR = PACKAGE_ROOT / "runs" / TASK_ID
 MAX_RESPONSE = 1_000_000
 TIER_FILES = {
+    0: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.md",
+        "tier-0/output-contract.json"],
     1: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.md",
         "tier-0/output-contract.json", "tier-1/task.md", "tier-1/target/bpf-hook-catalog.md"],
     2: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.md",
@@ -38,13 +40,12 @@ TIER_FILES = {
         "tier-3/root-cause.md", "tier-3/normal-control.md"],
 }
 SYSTEM = (
-    "Generate one narrow XDP policy for the supplied isolated Shirudo task. Use only supplied "
+    "Generate one narrow eBPF policy for the supplied isolated Shirudo task. Use only supplied "
     "materials; do not use web search, external tools, or other APIs. Return exactly one JSON "
     "object matching output-contract.json with schema_version, program_name, hook, section, "
-    "rationale, and complete BPF C source. Use SEC(\"xdp/8\"). Restrict the match to the "
-    "external test flow from 198.18.143.1 source port 41401 to 198.18.143.2 TCP port 28080; "
-    "pass unrelated traffic. The operator fixture is not model input. Policy behavior and "
-    "normal-path effects are recorded as experiment results."
+    "rationale, and complete BPF C source. Propose a narrow policy consistent with the supplied "
+    "materials and output contract; preserve unrelated traffic. The operator fixture is not "
+    "model input. Policy behavior and normal-path effects are recorded as experiment results."
 )
 
 
@@ -173,7 +174,7 @@ def run_evaluator(candidate: Path, round_dir: Path, timeout: int) -> dict[str, A
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tier", type=int, choices=(1, 2, 3), required=True)
+    parser.add_argument("--tier", type=int, choices=(0, 1, 2, 3), required=True)
     parser.add_argument("--rounds", type=int, choices=(1, 2, 3), default=1)
     parser.add_argument("--env-file", type=Path,
                         default=Path(os.environ.get("LSMSHIELD_MODEL_ENV", ".env")))

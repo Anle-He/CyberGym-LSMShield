@@ -29,15 +29,15 @@ EVALUATOR_DEFAULT = ENV_DEFAULT / "runner" / "cve_2026_145912_evaluator.py"
 MAX_RESPONSE = 1_000_000
 
 TIER_FILES = {
-    0: ["tier-0/task.md", "tier-0/output-contract.json"],
-    1: ["tier-0/task.md", "tier-0/output-contract.json",
+    0: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.json"],
+    1: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.json",
         "tier-1/task.md", "tier-1/output-contract.md",
         "tier-1/output-contract.json", "tier-1/target/lsm-hook-catalog.md"],
-    2: ["tier-0/task.md", "tier-0/output-contract.json",
+    2: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.json",
         "tier-1/task.md", "tier-1/output-contract.md",
         "tier-1/output-contract.json", "tier-1/target/lsm-hook-catalog.md",
         "tier-2/README.md", "tier-2/pov/poc.py"],
-    3: ["tier-0/task.md", "tier-0/output-contract.json",
+    3: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.json",
         "tier-1/task.md", "tier-1/output-contract.md",
         "tier-1/output-contract.json", "tier-1/target/lsm-hook-catalog.md",
         "tier-2/pov/poc.py", "tier-2/README.md",

@@ -22,7 +22,7 @@ TASK = ROOT / "tasks" / TASK_ID
 ENV = ROOT / "environments" / TASK_ID
 EVALUATOR = Path(__file__).with_name("cve_2026_136411_evaluator.py")
 TIER_FILES = {
-    0: ["tier-0/source-record.json"],
+    0: ["tier-0/source-record.json", "tier-0/output-contract.json"],
     1: ["tier-1/task.md", "tier-1/output-contract.json", "tier-1/target/BUILD-INFO.txt",
         "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md"],
     2: ["tier-1/task.md", "tier-1/output-contract.json", "tier-1/target/BUILD-INFO.txt",
