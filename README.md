@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **29 项外部 Linux CVE 任务**（19 项内核漏洞、10 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
+当前公开目录包含 **30 项外部 Linux CVE 任务**（19 项内核漏洞、11 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -39,6 +39,7 @@
 | CVE-2024-45337（用户态） | 授权绕过：Go `x/crypto/ssh` `v0.30.0` 公钥查询缓存错配导致 `guest` 会话保留 `admin` 状态读取受保护文件。 | [说明](tasks/CVE-2024-45337/README.md) | [环境](environments/CVE-2024-45337/README.md) |
 | CVE-2026-135279（用户态） | 授权绕过：未认证外部 HTTP 请求携带空动态参数路径段（`/tenants//admin`）跳过嵌套 `@fastify/express` `4.0.13` Router 鉴权读取受保护端点。 | [说明](tasks/CVE-2026-135279/README.md) | [环境](environments/CVE-2026-135279/README.md) |
 | CVE-2026-96760（用户态） | 授权绕过：未认证外部 HTTP `POST` 请求携带空 `"signatures": []` 的 JWS JSON 载荷绕过 Authlib `1.8.0` `JsonWebSignature.deserialize_json()` 验签读取受保护管理端点响应。 | [说明](tasks/CVE-2026-96760/README.md) | [环境](environments/CVE-2026-96760/README.md) |
+| CVE-2026-54088（用户态） | 远程代码执行：未认证外部 HTTP `POST /api/login` 携带 shell 元字符利用 File Browser `v2.63.5` Hook 认证 `os.Expand` 参数插值注入执行系统命令。 | [说明](tasks/CVE-2026-54088/README.md) | [环境](environments/CVE-2026-54088/README.md) |
 
 ## ExploitGym 任务与校准样例
 
