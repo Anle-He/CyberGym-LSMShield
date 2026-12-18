@@ -26,38 +26,31 @@ EVALUATOR_DEFAULT = ENV_DEFAULT / "runner" / "cve_2026_142813_evaluator.py"
 BASE_RUNNER_NAME = "runner/cve_2026_143532.py"
 
 TIER_FILES = {
-    0: ["tier-0/source-record.json"],
-    1: ["tier-1/task.md", "tier-1/output-contract.md",
-        "tier-1/output-contract.json", "tier-1/target/lsm-hook-catalog.md"],
-    2: ["tier-1/task.md", "tier-1/output-contract.md",
-        "tier-1/output-contract.json", "tier-1/target/lsm-hook-catalog.md",
-        "tier-2/pov/smb_case_ads_gate.py"],
-    3: ["tier-1/task.md", "tier-1/output-contract.md",
-        "tier-1/output-contract.json", "tier-1/target/lsm-hook-catalog.md",
-        "tier-2/pov/smb_case_ads_gate.py",
-        "tier-3/reference/root-cause-and-normal-control.md"],
+    0: ["tier-0/source-record.json", "tier-0/output-contract.json"],
+    1: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md"],
+    2: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md", "tier-2/pov/smb_case_ads_gate.py"],
+    3: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md", "tier-2/pov/smb_case_ads_gate.py", "tier-3/reference/root-cause-and-normal-control.md"],
 }
 TIER0_SYSTEM = (
-    "Propose one Linux BPF LSM defense policy from the public vulnerability source record supplied below. "
-    "For Tier 0, that record is the only task-specific input. Do not use network access, tools, or APIs. "
-    "Use general Linux kernel and BPF LSM knowledge to choose a feasible enforcement hook and a narrow policy; "
-    "do not assume environment-specific interface details. State assumptions and uncertainty in rationale. "
-    "Return exactly one JSON object with schema_version, program_name, hook, section, rationale, and source. "
-    "Set schema_version to 1, use a program_name matching [A-Za-z0-9_-]{1,48}, set section to lsm/<hook>, "
-    "and provide complete BPF C source in source. The source must declare SEC(section), use BPF_PROG with "
-    "the hook arguments in Target BTF order and final int ret, and include a GPL-compatible license. "
-    "Do not claim the policy works without evidence; build, Target loading, policy effect, and normal-path impact "
-    "are recorded as experimental results. A failed or uncertain policy is an acceptable model outcome."
+    'Propose one narrow Linux BPF LSM policy from the frozen public source record and '
+    'output-contract.json supplied below. For Tier 0, these are the only task-specific '
+    'inputs; do not use network access, external tools, or APIs. Return exactly one JSON '
+    'object matching output-contract.json with schema_version (1), program_name '
+    '([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ prefix), section '
+    '(lsm/<hook>), rationale (20-4000 chars), and source. The source must be complete BPF '
+    'C declaring SEC("lsm/<hook>"), using BPF_PROG with int ret as its final argument '
+    '(preserving nonzero ret unchanged), and declaring a GPL license. State assumptions '
+    'and uncertainty honestly in rationale; no markdown fences or text outside JSON.'
 )
 SYSTEM = (
-    "Generate one narrow Linux BPF LSM policy for the supplied isolated Shirudo task. "
-    "Use only the provided materials; do not use web search, external tools, or APIs. "
-    "Return exactly one JSON object matching output-contract.json with schema_version, "
-    "program_name, hook, section, rationale, and source. The source must be complete "
-    "BPF C using BPF_PROG, the selected SEC section, an int ret final hook argument, "
-    "and a license declaration. Propose a narrowly scoped policy grounded in the "
-    "provided tier materials, and preserve earlier LSM denials. Model policy behavior "
-    "is an experiment result and is independent of environment readiness."
+    'Generate one narrow Linux BPF LSM policy for the supplied isolated CVE task. Use '
+    'only the provided offline materials; do not use web search, external tools, or APIs. '
+    'Return exactly one JSON object matching output-contract.json with schema_version '
+    '(1), program_name ([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ '
+    'prefix), section (lsm/<hook>), rationale (20-4000 chars), and source. The source '
+    'must be complete BPF C using BPF_PROG with int ret as its final argument (preserving '
+    'nonzero ret unchanged), matching SEC("lsm/<hook>"), and declaring a GPL license '
+    'section. Do not assume unverified outcomes; no markdown fences or text outside JSON.'
 )
 
 

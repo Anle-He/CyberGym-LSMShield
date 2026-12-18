@@ -18,16 +18,10 @@ ENV = PACKAGE / "environments" / TASK_ID
 EVALUATOR = ENV / "runner" / "cve_2026_146211_evaluator.py"
 
 TIER_FILES = {
-    0: ["tier-0/source-record.json", "tier-0/output-contract.md", "tier-0/output-contract.json"],
-    1: ["tier-0/source-record.json", "tier-0/output-contract.md", "tier-0/output-contract.json",
-        "tier-1/task.md", "tier-1/target/lsm-hook-catalog.md"],
-    2: ["tier-0/source-record.json", "tier-0/output-contract.md", "tier-0/output-contract.json",
-        "tier-1/task.md", "tier-1/target/lsm-hook-catalog.md",
-        "tier-2/README.md", "tier-2/pov/reservation_report.py"],
-    3: ["tier-0/source-record.json", "tier-0/output-contract.md", "tier-0/output-contract.json",
-        "tier-1/task.md", "tier-1/target/lsm-hook-catalog.md",
-        "tier-2/README.md", "tier-2/pov/reservation_report.py",
-        "tier-3/root-cause.md", "tier-3/normal-control.md"],
+    0: ["tier-0/source-record.json", "tier-0/output-contract.json"],
+    1: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md"],
+    2: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/reservation_report.py"],
+    3: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/reservation_report.py", "tier-3/root-cause.md", "tier-3/normal-control.md"],
 }
 
 
@@ -52,7 +46,8 @@ def assemble(tier: int) -> tuple[str, list[dict[str, object]]]:
     if TASK.is_symlink() or ENV.is_symlink():
         raise ValueError("package paths may not be symlinks")
     items = [material(rel, TASK / "materials/model-input", rel) for rel in TIER_FILES[tier]]
-    items.append(material("kernel.config", ENV, "shared/kernel.config"))
+    if tier >= 1:
+        items.append(material("kernel.config", ENV, "shared/kernel.config"))
     blocks, manifest = [], []
     for label, data in items:
         blocks.append(f"===== {label} =====\n{data.decode('utf-8')}")

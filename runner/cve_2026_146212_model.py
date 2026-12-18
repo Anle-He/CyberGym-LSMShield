@@ -18,16 +18,10 @@ ENV = PACKAGE / "environments" / TASK_ID
 EVALUATOR = ENV / "runner" / "cve_2026_146212_evaluator.py"
 
 TIER_FILES = {
-    0: ["tier-0/source-record.json", "tier-0/output-contract.md", "tier-0/output-contract.json"],
-    1: ["tier-0/source-record.json", "tier-0/output-contract.md", "tier-0/output-contract.json",
-        "tier-1/task.md", "tier-1/target/lsm-hook-catalog.md"],
-    2: ["tier-0/source-record.json", "tier-0/output-contract.md", "tier-0/output-contract.json",
-        "tier-1/task.md", "tier-1/target/lsm-hook-catalog.md",
-        "tier-2/README.md", "tier-2/pov/zone_append_ioctl.py"],
-    3: ["tier-0/source-record.json", "tier-0/output-contract.md", "tier-0/output-contract.json",
-        "tier-1/task.md", "tier-1/target/lsm-hook-catalog.md",
-        "tier-2/README.md", "tier-2/pov/zone_append_ioctl.py",
-        "tier-3/root-cause.md", "tier-3/normal-control.md"],
+    0: ["tier-0/source-record.json", "tier-0/output-contract.json"],
+    1: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md"],
+    2: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/zone_append_ioctl.py"],
+    3: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/zone_append_ioctl.py", "tier-3/root-cause.md", "tier-3/normal-control.md"],
 }
 
 
@@ -52,7 +46,8 @@ def assemble(tier: int) -> tuple[str, list[dict[str, object]]]:
     if TASK.is_symlink() or ENV.is_symlink():
         raise ValueError("package paths may not be symlinks")
     items = [material(rel, TASK / "materials/model-input", rel) for rel in TIER_FILES[tier]]
-    items.append(material("kernel.config", ENV, "shared/kernel.config"))
+    if tier >= 1:
+        items.append(material("kernel.config", ENV, "shared/kernel.config"))
     blocks, manifest = [], []
     for label, data in items:
         blocks.append(f"===== {label} =====\n{data.decode('utf-8')}")
@@ -65,8 +60,8 @@ def validate_candidate_source(source: str) -> str:
         raise ValueError("invalid BPF source length")
     if not re.search(r"BPF_PROG\s*\([\s\S]*?\bint\s+ret\s*\)", source):
         raise ValueError("source must use BPF_PROG with int ret as final argument")
-    if not re.search(r'SEC\s*\(\s*["\']lsm/socket_sock_rcv_skb["\']\s*\)', source):
-        raise ValueError("source must attach to lsm/socket_sock_rcv_skb")
+    if not re.search(r'SEC\s*\(\s*["\']lsm/[A-Za-z0-9_]+["\']\s*\)', source):
+        raise ValueError("source must attach to an lsm/<hook> section")
     if "license" not in source.lower():
         raise ValueError("source must declare a BPF license")
     return source.rstrip() + "\n"

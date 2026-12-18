@@ -8,11 +8,11 @@ PACKAGE=Path(__file__).resolve().parents[1]
 TASK=PACKAGE/'tasks/CVE-2026-143060'
 ENV=PACKAGE/'environments/CVE-2026-143060'
 EVALUATOR=PACKAGE/'runner/cve_2026_143060_evaluator.py'
-TIER_FILES={
- 0:['tier-0/task.md'],
- 1:['tier-0/task.md','tier-1/task.md','tier-1/target/lsm-hook-catalog.md','tier-1/output-contract.md'],
- 2:['tier-0/task.md','tier-1/task.md','tier-1/target/lsm-hook-catalog.md','tier-1/output-contract.md','tier-2/README.md','tier-2/source/dacl-check-change.md'],
- 3:['tier-0/task.md','tier-1/task.md','tier-1/target/lsm-hook-catalog.md','tier-1/output-contract.md','tier-2/README.md','tier-2/source/dacl-check-change.md','tier-3/README.md','tier-3/reference/attack-path-and-controls.md'],
+TIER_FILES = {
+    0: ["tier-0/source-record.json", "tier-0/output-contract.json"],
+    1: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/target/lsm-hook-catalog.md", "tier-1/output-contract.md"],
+    2: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/target/lsm-hook-catalog.md", "tier-1/output-contract.md", "tier-2/README.md", "tier-2/source/dacl-check-change.md"],
+    3: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/target/lsm-hook-catalog.md", "tier-1/output-contract.md", "tier-2/README.md", "tier-2/source/dacl-check-change.md", "tier-3/README.md", "tier-3/reference/attack-path-and-controls.md"],
 }
 SCHEMA='materials/model-input/tier-0/output-contract.json'
 
@@ -32,8 +32,7 @@ def assemble(tier):
  if TASK.is_symlink() or ENV.is_symlink(): raise ValueError('package paths may not be symlinks')
  items=[]
  for rel in TIER_FILES[tier]: items.append(material(rel,TASK/'materials/model-input',rel))
- items.append(material(SCHEMA,TASK,SCHEMA))
- items.append(material('kernel.config',ENV,'shared/kernel.config'))
+ if tier>=1: items.append(material('kernel.config',ENV,'shared/kernel.config'))
  blocks=[];manifest=[]
  for label,data in items:
   blocks.append(f'===== {label} =====\n{data.decode("utf-8")}')

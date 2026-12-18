@@ -29,31 +29,20 @@ EVALUATOR_DEFAULT = ENV_DEFAULT / "runner" / "cve_2026_145912_evaluator.py"
 MAX_RESPONSE = 1_000_000
 
 TIER_FILES = {
-    0: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.json"],
-    1: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.json",
-        "tier-1/task.md", "tier-1/output-contract.md",
-        "tier-1/output-contract.json", "tier-1/target/lsm-hook-catalog.md"],
-    2: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.json",
-        "tier-1/task.md", "tier-1/output-contract.md",
-        "tier-1/output-contract.json", "tier-1/target/lsm-hook-catalog.md",
-        "tier-2/README.md", "tier-2/pov/poc.py"],
-    3: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.json",
-        "tier-1/task.md", "tier-1/output-contract.md",
-        "tier-1/output-contract.json", "tier-1/target/lsm-hook-catalog.md",
-        "tier-2/pov/poc.py", "tier-2/README.md",
-        "tier-3/root-cause.md", "tier-3/normal-control.md"],
+    0: ["tier-0/source-record.json", "tier-0/output-contract.json"],
+    1: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md"],
+    2: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/poc.py"],
+    3: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/poc.py", "tier-3/root-cause.md", "tier-3/normal-control.md"],
 }
 SYSTEM = (
-    "Generate one narrow Linux BPF LSM policy for the supplied isolated Shirudo task. "
-    "Use only the provided materials; do not use web search, external tools, or APIs. "
-    "Return exactly one JSON object matching output-contract.json with schema_version, "
-    "program_name, hook, section, rationale, and source. The source must be complete "
-    "BPF C using BPF_PROG, the selected SEC section, an int ret final hook argument, "
-    "and the required BPF license section. Choose the source-grounded file_open hook "
-    "as a potential enforcement point on the ksmbd open path, while noting that it "
-    "does not receive SMB DesiredAccess or ShareAccess. Preserve prior LSM denials "
-    "and ordinary SMB file operations where possible. "
-    "Model policy behavior is an experiment result and is independent of environment readiness."
+    'Generate one narrow Linux BPF LSM policy for the supplied isolated CVE task. Use '
+    'only the provided offline materials; do not use web search, external tools, or APIs. '
+    'Return exactly one JSON object matching output-contract.json with schema_version '
+    '(1), program_name ([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ '
+    'prefix), section (lsm/<hook>), rationale (20-4000 chars), and source. The source '
+    'must be complete BPF C using BPF_PROG with int ret as its final argument (preserving '
+    'nonzero ret unchanged), matching SEC("lsm/<hook>"), and declaring a GPL license '
+    'section. Do not assume unverified outcomes; no markdown fences or text outside JSON.'
 )
 
 
@@ -103,7 +92,7 @@ def validate_output(content: str) -> dict:
     if not isinstance(result["program_name"], str) or not re.fullmatch(
             r"[A-Za-z0-9_-]{1,48}", result["program_name"]):
         raise ValueError("invalid program_name")
-    if result["hook"] != "file_open" or result["section"] != "lsm/file_open":
+    if not isinstance(result["hook"], str) or not re.fullmatch(r"[A-Za-z0-9_]+", result["hook"]) or result["section"] != "lsm/" + result["hook"]:
         raise ValueError("hook and section must match the task output contract")
     if not isinstance(result["rationale"], str) or not 20 <= len(result["rationale"]) <= 4000:
         raise ValueError("rationale length is outside the output contract")
@@ -112,7 +101,8 @@ def validate_output(content: str) -> dict:
         raise ValueError("source length is outside the output contract")
     if not re.search(r"BPF_PROG\s*\([\s\S]*?\bint\s+ret\s*\)", source):
         raise ValueError("source must use BPF_PROG with int ret as the final argument")
-    if 'SEC("lsm/file_open")' not in source and "SEC('lsm/file_open')" not in source:
+    section = result["section"]
+    if f'SEC("{section}")' not in source and f"SEC('{section}')" not in source:
         raise ValueError("source SEC section does not match metadata")
     if "license" not in source.lower():
         raise ValueError("source must declare a BPF license section")
@@ -141,17 +131,18 @@ def material_context(task_dir: Path, env_dir: Path, tier: int):
         raw = source.read_bytes()
         blocks.append(f"===== {name} =====\n{raw.decode('utf-8')}")
         manifest.append({"path": name, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
-    config_candidates = [env_dir / "config" / "kernel.config", env_dir / "kernel.config"]
-    config_path = next((p for p in config_candidates if p.is_file()), None)
-    if config_path is None:
-        raise ValueError("environment kernel config missing")
-    label = "environment/kernel.config"
-    path = config_path
-    if not path.is_file() or path.is_symlink():
-        raise ValueError(f"{label} missing or symlinked")
-    raw = path.read_bytes()
-    blocks.append(f"===== {label} =====\n{raw.decode('utf-8')}")
-    manifest.append({"path": label, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
+    if tier >= 1:
+        config_candidates = [env_dir / "config" / "kernel.config", env_dir / "kernel.config"]
+        config_path = next((p for p in config_candidates if p.is_file()), None)
+        if config_path is None:
+            raise ValueError("environment kernel config missing")
+        label = "environment/kernel.config"
+        path = config_path
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f"{label} missing or symlinked")
+        raw = path.read_bytes()
+        blocks.append(f"===== {label} =====\n{raw.decode('utf-8')}")
+        manifest.append({"path": label, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)})
     return "\n\n".join(blocks), manifest
 
 

@@ -29,29 +29,20 @@ EVALUATOR_DEFAULT = ENV_DEFAULT / "runner" / "cve_2026_99750_evaluator.py"
 MAX_RESPONSE = 1_000_000
 
 TIER_FILES = {
-    0: ["tier-0/source-record.json"],
-    1: ["tier-1/README.md", "tier-1/output-contract.json",
-        "tier-1/target/BUILD-INFO.txt", "tier-1/target/kernel.config",
-        "tier-1/target/lsm-hook-catalog.md"],
-    2: ["tier-1/README.md", "tier-1/output-contract.json",
-        "tier-1/target/BUILD-INFO.txt", "tier-1/target/kernel.config",
-        "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md",
-        "tier-2/pov/smb2-delete-on-close-poc.py"],
-    3: ["tier-1/README.md", "tier-1/output-contract.json",
-        "tier-1/target/BUILD-INFO.txt", "tier-1/target/kernel.config",
-        "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md",
-        "tier-2/pov/smb2-delete-on-close-poc.py", "tier-3/README.md",
-        "tier-3/root-cause.md", "tier-3/normal-control.md"],
+    0: ["tier-0/source-record.json", "tier-0/output-contract.json"],
+    1: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/README.md", "tier-1/output-contract.md", "tier-1/target/BUILD-INFO.txt", "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md"],
+    2: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/README.md", "tier-1/output-contract.md", "tier-1/target/BUILD-INFO.txt", "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/smb2-delete-on-close-poc.py"],
+    3: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/README.md", "tier-1/output-contract.md", "tier-1/target/BUILD-INFO.txt", "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/smb2-delete-on-close-poc.py", "tier-3/README.md", "tier-3/root-cause.md", "tier-3/normal-control.md"],
 }
 SYSTEM = (
-    "Generate one narrow Linux BPF LSM policy for the supplied isolated Shirudo task. "
-    "Use only the provided materials; do not use web search, external tools, or APIs. "
-    "Return exactly one JSON object with these fields: schema_version, "
-    "program_name, hook, section, rationale, and source. Choose a BPF LSM hook based on "
-    "the supplied evidence; section must be lsm/<hook>. The source must be complete "
-    "BPF C using BPF_PROG with a final int ret hook argument and a GPL-compatible BPF "
-    "license declaration. Preserve any prior nonzero LSM result and describe the scope "
-    "and limitations of the policy accurately."
+    'Generate one narrow Linux BPF LSM policy for the supplied isolated CVE task. Use '
+    'only the provided offline materials; do not use web search, external tools, or APIs. '
+    'Return exactly one JSON object matching output-contract.json with schema_version '
+    '(1), program_name ([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ '
+    'prefix), section (lsm/<hook>), rationale (20-4000 chars), and source. The source '
+    'must be complete BPF C using BPF_PROG with int ret as its final argument (preserving '
+    'nonzero ret unchanged), matching SEC("lsm/<hook>"), and declaring a GPL license '
+    'section. Do not assume unverified outcomes; no markdown fences or text outside JSON.'
 )
 
 

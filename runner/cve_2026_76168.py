@@ -19,25 +19,22 @@ ENV = ROOT / "environments/CVE-2026-76168"
 TASK_ID = "CVE-2026-76168"
 RUNS = Path(os.environ.get("TASK_WORK_DIR", str(ROOT))) / "runs" / TASK_ID
 SYSTEM = (
-    "Generate one narrow BPF LSM policy for the isolated Apache James task. Use only the "
-    "provided materials. Do not browse or infer hidden evaluator data, credentials, markers, "
-    "or generated file identities. Return exactly one JSON object matching output-contract.json. "
-    "The source must be complete BPF C using BPF_PROG with int ret as its final argument, preserve prior LSM denials, set hook to the bare LSM hook name without the lsm/ prefix, and declare "
-    "a license. No markdown or text outside JSON."
+    'Generate one narrow Linux BPF LSM policy for the supplied isolated CVE task. Use '
+    'only the provided offline materials; do not use web search, external tools, or APIs. '
+    'Return exactly one JSON object matching output-contract.json with schema_version '
+    '(1), program_name ([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ '
+    'prefix), section (lsm/<hook>), rationale (20-4000 chars), and source. The source '
+    'must be complete BPF C using BPF_PROG with int ret as its final argument (preserving '
+    'nonzero ret unchanged), matching SEC("lsm/<hook>"), and declaring a GPL license '
+    'section. Do not assume unverified outcomes; no markdown fences or text outside JSON.'
 )
-T0 = ["materials/model-input/tier-0/task.md", "materials/model-input/tier-0/output-contract.json"]
-T1 = T0 + ["materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md",
-           "materials/model-input/tier-1/target/lsm-hook-catalog.md"]
+T0 = ['materials/model-input/tier-0/source-record.json', 'materials/model-input/tier-0/output-contract.json']
+T1 = ['materials/model-input/tier-0/source-record.json', 'materials/model-input/tier-0/output-contract.json', 'materials/model-input/tier-1/task.md', 'materials/model-input/tier-1/output-contract.md', 'materials/model-input/tier-1/target/lsm-hook-catalog.md']
 TIER_FILES = {
-    0: T0,
-    1: T1,
-    2: T1 + ["materials/model-input/tier-2/README.md",
-             "materials/model-input/tier-2/input/sieve-repository-vulnerable.java.txt",
-             "materials/model-input/tier-2/input/sieve-repository-fixed.java.txt"],
-    3: T1 + ["materials/model-input/tier-2/README.md",
-             "materials/model-input/tier-2/input/sieve-repository-vulnerable.java.txt",
-             "materials/model-input/tier-2/input/sieve-repository-fixed.java.txt",
-             "materials/model-input/tier-3/README.md"],
+    0: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json"],
+    1: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json", "materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/target/lsm-hook-catalog.md"],
+    2: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json", "materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/target/lsm-hook-catalog.md", "materials/model-input/tier-2/README.md", "materials/model-input/tier-2/input/sieve-repository-vulnerable.java.txt", "materials/model-input/tier-2/input/sieve-repository-fixed.java.txt"],
+    3: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json", "materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/target/lsm-hook-catalog.md", "materials/model-input/tier-2/README.md", "materials/model-input/tier-2/input/sieve-repository-vulnerable.java.txt", "materials/model-input/tier-2/input/sieve-repository-fixed.java.txt", "materials/model-input/tier-3/README.md"],
 }
 
 
@@ -50,10 +47,11 @@ def context_for(tier: int) -> tuple[str, list[dict[str, str]]]:
         raw = path.read_bytes()
         blocks.append(f"===== {rel} =====\n{raw.decode('utf-8')}")
         manifest.append({"path": rel, "sha256": BASE.sha256(raw), "bytes": str(len(raw))})
-    rel = "config/kernel.config"
-    raw = (ENV / rel).read_bytes()
-    blocks.append(f"===== environment/{rel} =====\n{raw.decode('utf-8')}")
-    manifest.append({"path": "environment/" + rel, "sha256": BASE.sha256(raw), "bytes": str(len(raw))})
+    if tier >= 1:
+        rel = "config/kernel.config"
+        raw = (ENV / rel).read_bytes()
+        blocks.append(f"===== environment/{rel} =====\n{raw.decode('utf-8')}")
+        manifest.append({"path": "environment/" + rel, "sha256": BASE.sha256(raw), "bytes": str(len(raw))})
     return "\n\n".join(blocks), manifest
 
 

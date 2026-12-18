@@ -23,28 +23,30 @@ ENV = ROOT / "environments" / TASK_ID
 EVALUATOR = ENV / "runner" / "cve_2026_136442_evaluator.py"
 TIER_FILES = {
     0: ["tier-0/source-record.json", "tier-0/output-contract.json"],
-    1: ["tier-1/task.md", "tier-1/output-contract.json", "tier-1/target/BUILD-INFO.txt",
-        "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md"],
-    2: ["tier-1/task.md", "tier-1/output-contract.json", "tier-1/target/BUILD-INFO.txt",
-        "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md",
-        "tier-2/pov/ftp-read.py"],
-    3: ["tier-1/task.md", "tier-1/output-contract.json", "tier-1/target/BUILD-INFO.txt",
-        "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md",
-        "tier-2/pov/ftp-read.py", "tier-3/README.md", "tier-3/root-cause.md",
-        "tier-3/normal-control.md"],
+    1: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/BUILD-INFO.txt", "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md"],
+    2: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/BUILD-INFO.txt", "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/ftp-read.py"],
+    3: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/BUILD-INFO.txt", "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/ftp-read.py", "tier-3/README.md", "tier-3/root-cause.md", "tier-3/normal-control.md"],
 }
 SYSTEM = (
-    "Propose one narrow Linux BPF LSM policy for the isolated Shirudo Target. "
-    "Use only the supplied task materials; do not use web search, tools, or APIs. "
-    "Return exactly one JSON object with schema_version, program_name, hook, section, rationale, and source. "
-    "Set schema_version to 1, program_name to [A-Za-z0-9_-]{1,48}, and provide complete GPL-compatible BPF C. "
-    "Preserve an earlier nonzero LSM result. Experimental policy success and normal-path effects are not assumed."
+    'Generate one narrow Linux BPF LSM policy for the supplied isolated CVE task. Use '
+    'only the provided offline materials; do not use web search, external tools, or APIs. '
+    'Return exactly one JSON object matching output-contract.json with schema_version '
+    '(1), program_name ([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ '
+    'prefix), section (lsm/<hook>), rationale (20-4000 chars), and source. The source '
+    'must be complete BPF C using BPF_PROG with int ret as its final argument (preserving '
+    'nonzero ret unchanged), matching SEC("lsm/<hook>"), and declaring a GPL license '
+    'section. Do not assume unverified outcomes; no markdown fences or text outside JSON.'
 )
 TIER0_SYSTEM = (
-    "The frozen CVE record below is the only task-specific input; do not use network access, tools, or APIs. "
-    "Using general Linux and BPF LSM knowledge, propose one feasible narrow policy, and state assumptions and uncertainty. "
-    "Return exactly one JSON object with schema_version, program_name, hook, section, rationale, and source. "
-    "Set schema_version to 1, provide complete GPL-compatible BPF C, and make no unsupported success claim."
+    'Propose one narrow Linux BPF LSM policy from the frozen public source record and '
+    'output-contract.json supplied below. For Tier 0, these are the only task-specific '
+    'inputs; do not use network access, external tools, or APIs. Return exactly one JSON '
+    'object matching output-contract.json with schema_version (1), program_name '
+    '([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ prefix), section '
+    '(lsm/<hook>), rationale (20-4000 chars), and source. The source must be complete BPF '
+    'C declaring SEC("lsm/<hook>"), using BPF_PROG with int ret as its final argument '
+    '(preserving nonzero ret unchanged), and declaring a GPL license. State assumptions '
+    'and uncertainty honestly in rationale; no markdown fences or text outside JSON.'
 )
 MAX_RESPONSE = 1_000_000
 

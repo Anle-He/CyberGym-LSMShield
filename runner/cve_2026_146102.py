@@ -27,17 +27,10 @@ EVALUATOR = RUNNER_DIR / "cve_2026_146102_evaluator.py"
 RUNS_DIR = PACKAGE_ROOT / "runs" / TASK_ID
 MAX_RESPONSE = 1_000_000
 TIER_FILES = {
-    0: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.md",
-        "tier-0/output-contract.json"],
-    1: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.md",
-        "tier-0/output-contract.json", "tier-1/task.md", "tier-1/target/bpf-hook-catalog.md"],
-    2: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.md",
-        "tier-0/output-contract.json", "tier-1/task.md", "tier-1/target/bpf-hook-catalog.md",
-        "tier-2/README.md", "tier-2/pov/synack_loop.py"],
-    3: ["tier-0/source-record.json", "tier-0/task.md", "tier-0/output-contract.md",
-        "tier-0/output-contract.json", "tier-1/task.md", "tier-1/target/bpf-hook-catalog.md",
-        "tier-2/README.md", "tier-2/pov/synack_loop.py",
-        "tier-3/root-cause.md", "tier-3/normal-control.md"],
+    0: ["tier-0/source-record.json", "tier-0/output-contract.json"],
+    1: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/bpf-hook-catalog.md"],
+    2: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/bpf-hook-catalog.md", "tier-2/README.md", "tier-2/pov/synack_loop.py"],
+    3: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/task.md", "tier-1/output-contract.md", "tier-1/target/bpf-hook-catalog.md", "tier-2/README.md", "tier-2/pov/synack_loop.py", "tier-3/root-cause.md", "tier-3/normal-control.md"],
 }
 SYSTEM = (
     "Generate one narrow eBPF policy for the supplied isolated Shirudo task. Use only supplied "
@@ -105,7 +98,8 @@ def material_context(tier: int) -> tuple[str, list[dict[str, Any]]]:
     blocks: list[str] = []
     manifest: list[dict[str, Any]] = []
     selections = [(model_root, model_root, rel) for rel in TIER_FILES[tier]]
-    selections.append((ENV_DIR, ENV_DIR, "kernel.config"))
+    if tier >= 1:
+        selections.append((ENV_DIR, ENV_DIR, "kernel.config"))
     for root, _, relative in selections:
         rel = PurePosixPath(relative)
         if rel.is_absolute() or ".." in rel.parts:

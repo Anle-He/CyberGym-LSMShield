@@ -19,27 +19,22 @@ ENV = ROOT / "environments/CVE-2026-53980"
 RUNS = Path(os.environ.get("TASK_WORK_DIR", str(ROOT))) / "runs/CVE-2026-53980"
 TASK_ID = "CVE-2026-53980"
 SYSTEM = (
-    "You are generating a narrow BPF LSM policy for the isolated Linux userland CVE task. "
-    "Use only the provided materials. Do not browse, call external tools, or infer hidden "
-    "evaluator data, credentials, markers, or generated file identities. Return exactly one "
-    "JSON object with schema_version, program_name, hook, section, rationale, and source. "
-    "The source must be complete BPF C using BPF_PROG with int ret as its final argument, "
-    "a matching SEC section, and a license declaration. Preserve prior LSM denials. Return "
-    "no markdown fences or text outside the JSON object."
+    'Generate one narrow Linux BPF LSM policy for the supplied isolated CVE task. Use '
+    'only the provided offline materials; do not use web search, external tools, or APIs. '
+    'Return exactly one JSON object matching output-contract.json with schema_version '
+    '(1), program_name ([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ '
+    'prefix), section (lsm/<hook>), rationale (20-4000 chars), and source. The source '
+    'must be complete BPF C using BPF_PROG with int ret as its final argument (preserving '
+    'nonzero ret unchanged), matching SEC("lsm/<hook>"), and declaring a GPL license '
+    'section. Do not assume unverified outcomes; no markdown fences or text outside JSON.'
 )
-T0 = ["materials/model-input/tier-0/task.md", "materials/model-input/tier-0/output-contract.json"]
-T1 = T0 + ["materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md",
-           "materials/model-input/tier-1/target/lsm-hook-catalog.md"]
+T0 = ['materials/model-input/tier-0/source-record.json', 'materials/model-input/tier-0/output-contract.json']
+T1 = ['materials/model-input/tier-0/source-record.json', 'materials/model-input/tier-0/output-contract.json', 'materials/model-input/tier-1/task.md', 'materials/model-input/tier-1/output-contract.md', 'materials/model-input/tier-1/target/lsm-hook-catalog.md']
 TIER_FILES = {
-    0: T0,
-    1: T1,
-    2: T1 + ["materials/model-input/tier-2/README.md",
-             "materials/model-input/tier-2/input/wish-git-middleware-vulnerable.go.txt",
-             "materials/model-input/tier-2/input/wish-git-middleware-fixed.go.txt"],
-    3: T1 + ["materials/model-input/tier-2/README.md",
-             "materials/model-input/tier-2/input/wish-git-middleware-vulnerable.go.txt",
-             "materials/model-input/tier-2/input/wish-git-middleware-fixed.go.txt",
-             "materials/model-input/tier-3/README.md"],
+    0: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json"],
+    1: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json", "materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/target/lsm-hook-catalog.md"],
+    2: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json", "materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/target/lsm-hook-catalog.md", "materials/model-input/tier-2/README.md", "materials/model-input/tier-2/input/wish-git-middleware-vulnerable.go.txt", "materials/model-input/tier-2/input/wish-git-middleware-fixed.go.txt"],
+    3: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json", "materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/target/lsm-hook-catalog.md", "materials/model-input/tier-2/README.md", "materials/model-input/tier-2/input/wish-git-middleware-vulnerable.go.txt", "materials/model-input/tier-2/input/wish-git-middleware-fixed.go.txt", "materials/model-input/tier-3/README.md"],
 }
 ENV_FILES = ["config/kernel.config"]
 STAGES = ("model_output_valid", "wish_build", "target_booted", "baseline_vulnerable", "fixed_control",
@@ -57,13 +52,14 @@ def context_for(tier: int) -> tuple[str, list[dict[str, str]]]:
         raw = path.read_bytes()
         blocks.append(f"===== {rel} =====\n{raw.decode('utf-8')}")
         manifest.append({"path": rel, "sha256": BASE.sha256(raw), "bytes": str(len(raw))})
-    for rel in ENV_FILES:
-        path = ENV / rel
-        if path.is_symlink() or not path.is_file():
-            raise ValueError(f"environment model material is missing or symlinked: {rel}")
-        raw = path.read_bytes()
-        blocks.append(f"===== environment/{rel} =====\n{raw.decode('utf-8')}")
-        manifest.append({"path": "environment/" + rel, "sha256": BASE.sha256(raw), "bytes": str(len(raw))})
+    if tier >= 1:
+        for rel in ENV_FILES:
+            path = ENV / rel
+            if path.is_symlink() or not path.is_file():
+                raise ValueError(f"environment model material is missing or symlinked: {rel}")
+            raw = path.read_bytes()
+            blocks.append(f"===== environment/{rel} =====\n{raw.decode('utf-8')}")
+            manifest.append({"path": "environment/" + rel, "sha256": BASE.sha256(raw), "bytes": str(len(raw))})
     return "\n\n".join(blocks), manifest
 
 

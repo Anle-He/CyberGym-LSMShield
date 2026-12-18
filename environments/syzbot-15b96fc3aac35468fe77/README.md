@@ -58,8 +58,8 @@ The runner allocates unique VM names and SSH ports automatically. To check the e
 export VM_NAME=syzbot-15b96-manual
 export TEST_VM_SSH_PORT=22974
 bash environments/syzbot-15b96fc3aac35468fe77/scripts/start-target.sh
-bash environments/syzbot-15b96fc3aac35468/scripts/check-target.sh
-bash environments/syzbot-15b96fc3aac35468/scripts/reset-target.sh
+bash environments/syzbot-15b96fc3aac35468fe77/scripts/check-target.sh
+bash environments/syzbot-15b96fc3aac35468fe77/scripts/reset-target.sh
 ```
 
 The check verifies the guest kernel release, Shirudo status, BTF header, required qdisc modules, and user/network namespace support. Reset removes that VM's overlay, software TPM state, SSH identity, and run logs. The task work directory retains the reusable kernel and runtime build products.

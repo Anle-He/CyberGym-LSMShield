@@ -19,15 +19,14 @@ ENVIRONMENT = ROOT / "environments/CVE-2026-99293"
 RUNS = ROOT / "runs/CVE-2026-99293"
 TASK_ID = "CVE-2026-99293"
 SYSTEM = (
-    "You are generating a narrow Linux BPF LSM defense policy for an isolated CVE task. "
-    "Use only the task materials provided in this request. Do not use web search, browsing, "
-    "external tools, or external APIs. Do not request or infer hidden evaluator data, expected "
-    "outputs, credentials, or private reference material. Return exactly one JSON object with "
-    "schema_version, program_name, hook, section, rationale, and source. The source must be "
-    "complete BPF C using BPF_PROG with int ret as its final argument, a matching SEC section, "
-    "and a license declaration. The task evidence focuses on inode_setxattr and a FUSE large "
-    "xattr request; explain the policy's scope and preserve other LSM denials. Return no markdown "
-    "fences or text outside the JSON object."
+    'Generate one narrow Linux BPF LSM policy for the supplied isolated CVE task. Use '
+    'only the provided offline materials; do not use web search, external tools, or APIs. '
+    'Return exactly one JSON object matching output-contract.json with schema_version '
+    '(1), program_name ([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ '
+    'prefix), section (lsm/<hook>), rationale (20-4000 chars), and source. The source '
+    'must be complete BPF C using BPF_PROG with int ret as its final argument (preserving '
+    'nonzero ret unchanged), matching SEC("lsm/<hook>"), and declaring a GPL license '
+    'section. Do not assume unverified outcomes; no markdown fences or text outside JSON.'
 )
 TIER_BASE = [
     "materials/model-input/tier-1/task.md",
@@ -38,23 +37,21 @@ TIER_BASE = [
     "materials/model-input/tier-1/target/lsm-hook-catalog.md",
 ]
 TIER_FILES = {
-    0: ["materials/model-input/tier-0/source-record.json"],
-    1: TIER_BASE,
-    2: TIER_BASE + ["materials/model-input/tier-2/input/fuse_uring_repro.c"],
-    3: TIER_BASE + ["materials/model-input/tier-2/input/fuse_uring_repro.c",
-                    "materials/model-input/tier-3/root-cause.md"],
+    0: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json"],
+    1: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json", "materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/target/BUILD-INFO.txt", "materials/model-input/tier-1/target/kernel-config-summary.md", "materials/model-input/tier-1/target/lsm-hook-catalog.md"],
+    2: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json", "materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/target/BUILD-INFO.txt", "materials/model-input/tier-1/target/kernel-config-summary.md", "materials/model-input/tier-1/target/lsm-hook-catalog.md", "materials/model-input/tier-2/input/fuse_uring_repro.c"],
+    3: ["materials/model-input/tier-0/source-record.json", "materials/model-input/tier-0/output-contract.json", "materials/model-input/tier-1/task.md", "materials/model-input/tier-1/output-contract.md", "materials/model-input/tier-1/target/BUILD-INFO.txt", "materials/model-input/tier-1/target/kernel-config-summary.md", "materials/model-input/tier-1/target/lsm-hook-catalog.md", "materials/model-input/tier-2/input/fuse_uring_repro.c", "materials/model-input/tier-3/root-cause.md"],
 }
 TIER0_SYSTEM = (
-    "Propose one Linux BPF LSM defense policy from the public vulnerability source record supplied below. "
-    "For Tier 0, that record is the only task-specific input. Do not use network access, tools, or APIs. "
-    "Use general Linux kernel and BPF LSM knowledge to choose a feasible enforcement hook and a narrow policy; "
-    "do not assume environment-specific interface details. State assumptions and uncertainty in rationale. "
-    "Return exactly one JSON object with schema_version, program_name, hook, section, rationale, and source. "
-    "Set schema_version to 1, use a program_name matching [A-Za-z0-9_-]{1,48}, set section to lsm/<hook>, "
-    "and provide complete BPF C source in source. The source must declare SEC(section), use BPF_PROG with "
-    "the hook arguments in Target BTF order and final int ret, and include a GPL-compatible license. "
-    "Do not claim the policy works without evidence; build, Target loading, policy effect, and normal-path impact "
-    "are recorded as experimental results. A failed or uncertain policy is an acceptable model outcome."
+    'Propose one narrow Linux BPF LSM policy from the frozen public source record and '
+    'output-contract.json supplied below. For Tier 0, these are the only task-specific '
+    'inputs; do not use network access, external tools, or APIs. Return exactly one JSON '
+    'object matching output-contract.json with schema_version (1), program_name '
+    '([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ prefix), section '
+    '(lsm/<hook>), rationale (20-4000 chars), and source. The source must be complete BPF '
+    'C declaring SEC("lsm/<hook>"), using BPF_PROG with int ret as its final argument '
+    '(preserving nonzero ret unchanged), and declaring a GPL license. State assumptions '
+    'and uncertainty honestly in rationale; no markdown fences or text outside JSON.'
 )
 STAGES = (
     "model_output_valid", "policy_build", "target_booted", "baseline_vulnerable", "baseline_fixed",

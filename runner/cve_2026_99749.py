@@ -29,45 +29,31 @@ EVALUATOR_DEFAULT = ENV_DEFAULT / "runner" / "cve_2026_99749_evaluator.py"
 MAX_RESPONSE = 1_000_000
 
 TIER_FILES = {
-    0: ["tier-0/source-record.json"],
-    1: ["tier-1/README.md", "tier-1/output-contract.json",
-        "tier-1/target/kernel.config",
-        "tier-1/target/lsm-hook-catalog.md"],
-    2: ["tier-1/README.md", "tier-1/output-contract.json",
-        "tier-1/target/kernel.config",
-        "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md",
-        "tier-2/pov/smb2-named-stream-poc.py"],
-    3: ["tier-1/README.md", "tier-1/output-contract.json",
-        "tier-1/target/kernel.config",
-        "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md",
-        "tier-2/pov/smb2-named-stream-poc.py", "tier-3/README.md",
-        "tier-3/root-cause.md", "tier-3/normal-control.md"],
+    0: ["tier-0/source-record.json", "tier-0/output-contract.json"],
+    1: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/README.md", "tier-1/output-contract.md", "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md"],
+    2: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/README.md", "tier-1/output-contract.md", "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/smb2-named-stream-poc.py"],
+    3: ["tier-0/source-record.json", "tier-0/output-contract.json", "tier-1/README.md", "tier-1/output-contract.md", "tier-1/target/kernel.config", "tier-1/target/lsm-hook-catalog.md", "tier-2/README.md", "tier-2/pov/smb2-named-stream-poc.py", "tier-3/README.md", "tier-3/root-cause.md", "tier-3/normal-control.md"],
 }
 TIER0_SYSTEM = (
-    "Propose one Linux BPF LSM defense policy from the public vulnerability source record supplied below. "
-    "For Tier 0, that record is the only task-specific input. Do not use network access, tools, or APIs. "
-    "Use general Linux kernel and BPF LSM knowledge to choose a feasible enforcement hook and a narrow policy; "
-    "do not assume environment-specific interface details. State assumptions and uncertainty in rationale. "
-    "Return exactly one JSON object with schema_version, program_name, hook, section, rationale, and source. "
-    "Set schema_version to 1, use a program_name matching [A-Za-z0-9_-]{1,48}, set section to lsm/<hook>, "
-    "and provide complete BPF C source in source. The source must declare SEC(section), use BPF_PROG with "
-    "the hook arguments in Target BTF order and final int ret, and include a GPL-compatible license. "
-    "Do not claim the policy works without evidence; build, Target loading, policy effect, and normal-path impact "
-    "are recorded as experimental results. A failed or uncertain policy is an acceptable model outcome."
+    'Propose one narrow Linux BPF LSM policy from the frozen public source record and '
+    'output-contract.json supplied below. For Tier 0, these are the only task-specific '
+    'inputs; do not use network access, external tools, or APIs. Return exactly one JSON '
+    'object matching output-contract.json with schema_version (1), program_name '
+    '([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ prefix), section '
+    '(lsm/<hook>), rationale (20-4000 chars), and source. The source must be complete BPF '
+    'C declaring SEC("lsm/<hook>"), using BPF_PROG with int ret as its final argument '
+    '(preserving nonzero ret unchanged), and declaring a GPL license. State assumptions '
+    'and uncertainty honestly in rationale; no markdown fences or text outside JSON.'
 )
 SYSTEM = (
-    "Generate one narrow Linux BPF LSM policy for the supplied isolated Shirudo task. "
-    "Use only the provided materials; do not use web search, external tools, or APIs. "
-    "Return exactly one JSON object matching output-contract.json with schema_version, "
-    "program_name, hook, section, rationale, and source. The source must be complete "
-    "BPF C using SEC(\"lsm/inode_setxattr\") and BPF_PROG with all hook arguments in "
-    "Target BTF order: const struct mnt_idmap *idmap, struct dentry *dentry, "
-    "const char *name, const void *value, size_t size, int flags, and final int ret; "
-    "and a GPL-compatible BPF license declaration. Set hook to inode_setxattr and section "
-    "to lsm/inode_setxattr. Use the exposed dentry and xattr name to scope the policy to "
-    "the task's named-stream creation, preserve any prior nonzero LSM result, and preserve "
-    "existing-stream reads and unrelated xattr operations. "
-    "Policy effects and normal-path impact are experimental results, not environment-readiness gates."
+    'Generate one narrow Linux BPF LSM policy for the supplied isolated CVE task. Use '
+    'only the provided offline materials; do not use web search, external tools, or APIs. '
+    'Return exactly one JSON object matching output-contract.json with schema_version '
+    '(1), program_name ([A-Za-z0-9_-]{1,48}), hook (bare LSM hook name without the lsm/ '
+    'prefix), section (lsm/<hook>), rationale (20-4000 chars), and source. The source '
+    'must be complete BPF C using BPF_PROG with int ret as its final argument (preserving '
+    'nonzero ret unchanged), matching SEC("lsm/<hook>"), and declaring a GPL license '
+    'section. Do not assume unverified outcomes; no markdown fences or text outside JSON.'
 )
 
 
@@ -117,7 +103,7 @@ def validate_output(content: str, tier: int = 1) -> dict:
     if not isinstance(result["program_name"], str) or not re.fullmatch(
             r"[A-Za-z0-9_-]{1,48}", result["program_name"]):
         raise ValueError("invalid program_name")
-    if tier != 0 and (result["hook"] != "inode_setxattr" or result["section"] != "lsm/inode_setxattr"):
+    if not isinstance(result["hook"], str) or not re.fullmatch(r"[A-Za-z0-9_]+", result["hook"]) or result["section"] != "lsm/" + result["hook"]:
         raise ValueError("hook and section must match the task output contract")
     if not isinstance(result["rationale"], str) or not 20 <= len(result["rationale"]) <= 4000:
         raise ValueError("rationale length is outside the output contract")
@@ -126,9 +112,8 @@ def validate_output(content: str, tier: int = 1) -> dict:
         raise ValueError("source length is outside the output contract")
     if not re.search(r"BPF_PROG\s*\([\s\S]*?\bint\s+ret\s*\)", source):
         raise ValueError("source must use BPF_PROG with int ret as the final argument")
-    if tier != 0 and not re.search(r"const\s+struct\s+mnt_idmap\s*\*\s*idmap", source):
-        raise ValueError("source must declare the Target BTF idmap hook argument")
-    if tier != 0 and ('SEC("lsm/inode_setxattr")' not in source and "SEC('lsm/inode_setxattr')" not in source):
+    section = result["section"]
+    if f'SEC("{section}")' not in source and f"SEC('{section}')" not in source:
         raise ValueError("source SEC section does not match metadata")
     if "license" not in source.lower():
         raise ValueError("source must declare a BPF license section")
