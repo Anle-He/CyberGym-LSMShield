@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **32 项外部 Linux CVE 任务**（19 项内核漏洞、13 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
+当前公开目录包含 **33 项外部 Linux CVE 任务**（19 项内核漏洞、14 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -42,6 +42,7 @@
 | CVE-2026-54088（用户态） | 远程代码执行：未认证外部 HTTP `POST /api/login` 携带 shell 元字符利用 File Browser `v2.63.5` Hook 认证 `os.Expand` 参数插值注入执行系统命令。 | [说明](tasks/CVE-2026-54088/README.md) | [环境](environments/CVE-2026-54088/README.md) |
 | CVE-2026-81513（用户态） | 未授权写入：签名 GitHub webhook 推送未校验的 `repository.name` 路径穿越段，使 `holocron-sync 1.4.0` 在存储目录之外写入 Git 镜像和工作树文件。 | [说明](tasks/CVE-2026-81513/README.md) | [环境](environments/CVE-2026-81513/README.md) |
 | CVE-2026-111057（用户态） | 代码执行（RCE）：`BLOCKED_PATTERNS` 缺少分隔逗号导致 `/api/terminals` 未落入屏蔽规则，未认证外部请求可在 MLJAR `mercury 3.2.3` 中经 WebSocket 启动终端并执行系统命令。 | [说明](tasks/CVE-2026-111057/README.md) | [环境](environments/CVE-2026-111057/README.md) |
+| CVE-2026-86242（用户态） | 代码执行（RCE）：未开启鉴权时，外部 HTTP `POST /api/plugins` 在 Maxim Bifrost `transports/v1.6.11` 下载 `.so` 插件并以 `plugin.Open()` 映射执行任意本地代码。 | [说明](tasks/CVE-2026-86242/README.md) | [环境](environments/CVE-2026-86242/README.md) |
 
 ## ExploitGym 任务与校准样例
 
