@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **41 项外部 Linux CVE 任务**（24 项内核漏洞、17 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
+当前公开目录包含 **42 项外部 Linux CVE 任务**（24 项内核漏洞、18 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -51,6 +51,7 @@
 | CVE-2026-45135（用户态） | 代码执行（RCE）：FastCGI `splitPos()` 调用全角 Unicode 匹配将 `/uploads/avatar.ｐｈｐ/dummy.php` 错拆为 `SCRIPT_FILENAME=.../uploads/avatar.ｐｈｐ`，导致 Caddy `v2.11.2` 使孤立 FastCGI worker 执行静态上传目录中的文件。 | [说明](tasks/CVE-2026-45135/README.md) | [环境](environments/CVE-2026-45135/README.md) |
 | CVE-2026-56654（用户态） | 权限提升（应用层）：低权限 `write:user` 令牌通过 HTTP Basic 认证包装（`token:x-oauth-basic`、`token:` 或 `username:token`）绕过 Gitea `1.26.4` `POST /api/v1/users/{username}/tokens` 的密码认证限制并签发 `all` 权限令牌。 | [说明](tasks/CVE-2026-56654/README.md) | [环境](environments/CVE-2026-56654/README.md) |
 | CVE-2026-88965（用户态） | 权限提升（应用层）：启用 `allow_sign_up = true` 时，未认证攻击者经 Grafana `12.4.16` `POST /api/user/signup/step2` 注册待处理内部邀请邮箱（`@tenant.internal`）即可继承组织管理员权限。 | [说明](tasks/CVE-2026-88965/README.md) | [环境](environments/CVE-2026-88965/README.md) |
+| CVE-2026-149038（用户态） | 权限提升（应用层）：启用 `CMS_PERMISSION = True` 时，拥有 `cms.change_pageuser` 与全局权限变更资格的委派管理员可在 django CMS `5.1.0` 中经 `POST /admin/cms/pageuser/1/password/` 重置 superuser 密码并接管后台。 | [说明](tasks/CVE-2026-149038/README.md) | [环境](environments/CVE-2026-149038/README.md) |
 
 ## ExploitGym 任务与校准样例
 
