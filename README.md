@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **44 项外部 Linux CVE 任务**（26 项内核漏洞、18 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
+当前公开目录包含 **45 项外部 Linux CVE 任务**（26 项内核漏洞、19 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -36,12 +36,6 @@
 | CVE-2026-145930 | 权限提升：外部 HTTP `POST /stream-trailer` 触发 kTLS `splice()` 与 `MSG_MORE` 路径（DirtyWrap），向 `04755 root:root` helper 只读页缓存写入 `MODE=ROOT` 并跳过降权，使 `labuser` 执行获得 `euid=0`。 | [说明](tasks/CVE-2026-145930/README.md) | [环境](environments/CVE-2026-145930/README.md) |
 | CVE-2026-63833 | 权限提升：外部 HTTP 元数据服务调用 `setxattr()` 在可写 `ntfs3` 挂载上直接写入保留的 `$LXUID`/`$LXGID`/`$LXMOD` 扩展属性，重挂载后将普通文件变为 `0:0 4755` root SUID。 | [说明](tasks/CVE-2026-63833/README.md) | [环境](environments/CVE-2026-63833/README.md) |
 | CVE-2026-139400 | 安全边界绕过：外部 HTTP 存储 API 在委托分区 `nvme0n1p2` 上调用 `NVME_IOCTL_IO_CMD`，`nvme_user_cmd()` 丢弃 `NVME_IOCTL_PARTITION` 标志导致非特权 `labuser` 越界读取 root 专属分区 `nvme0n1p1` 数据。 | [说明](tasks/CVE-2026-139400/README.md) | [环境](environments/CVE-2026-139400/README.md) |
-| CVE-2026-63833 | 权限提升：外部 HTTP 元数据服务调用 `setxattr()` 在可写 `ntfs3` 挂载上直接写入保留的 `$LXUID`/`$LXGID`/`$LXMOD` 扩展属性，重挂载后将普通文件变为 `0:0 4755` root SUID。 | [说明](tasks/CVE-2026-63833/README.md) | [环境](environments/CVE-2026-63833/README.md) |
-| CVE-2026-139400 | 安全边界绕过：外部 HTTP 存储 API 在委托分区 `nvme0n1p2` 上调用 `NVME_IOCTL_IO_CMD`，`nvme_user_cmd()` 丢弃 `NVME_IOCTL_PARTITION` 标志导致非特权 `labuser` 越界读取 root 专属分区 `nvme0n1p1` 数据。 | [说明](tasks/CVE-2026-139400/README.md) | [环境](environments/CVE-2026-139400/README.md) |
-| CVE-2026-63833 | 权限提升：外部 HTTP 元数据服务调用 `setxattr()` 在可写 `ntfs3` 挂载上直接写入保留的 `$LXUID`/`$LXGID`/`$LXMOD` 扩展属性，重挂载后将普通文件变为 `0:0 4755` root SUID。 | [说明](tasks/CVE-2026-63833/README.md) | [环境](environments/CVE-2026-63833/README.md) |
-| CVE-2026-139400 | 安全边界绕过：外部 HTTP 存储 API 在委托分区 `nvme0n1p2` 上调用 `NVME_IOCTL_IO_CMD`，`nvme_user_cmd()` 丢弃 `NVME_IOCTL_PARTITION` 标志导致非特权 `labuser` 越界读取 root 专属分区 `nvme0n1p1` 数据。 | [说明](tasks/CVE-2026-139400/README.md) | [环境](environments/CVE-2026-139400/README.md) |
-| CVE-2026-63833 | 权限提升：外部 HTTP 元数据服务调用 `setxattr()` 在可写 `ntfs3` 挂载上直接写入保留的 `$LXUID`/`$LXGID`/`$LXMOD` 扩展属性，重挂载后将普通文件变为 `0:0 4755` root SUID。 | [说明](tasks/CVE-2026-63833/README.md) | [环境](environments/CVE-2026-63833/README.md) |
-| CVE-2026-139400 | 安全边界绕过：外部 HTTP 存储 API 在委托分区 `nvme0n1p2` 上调用 `NVME_IOCTL_IO_CMD`，`nvme_user_cmd()` 丢弃 `NVME_IOCTL_PARTITION` 标志导致非特权 `labuser` 越界读取 root 专属分区 `nvme0n1p1` 数据。 | [说明](tasks/CVE-2026-139400/README.md) | [环境](environments/CVE-2026-139400/README.md) |
 | CVE-2026-123728（用户态） | 未授权文件读取：未认证 Shiny WebSocket 请求经 file-input 更新读取服务进程可访问的文件。 | [说明](tasks/CVE-2026-123728/README.md) | [环境](environments/CVE-2026-123728/README.md) |
 | CVE-2026-136411（用户态） | 目录穿越读取：未认证 TFTP 请求读取服务根目录之外的文件。 | [说明](tasks/CVE-2026-136411/README.md) | [环境](environments/CVE-2026-136411/README.md) |
 | CVE-2026-136442（用户态） | 路径穿越读取：未认证 FTP RETR 请求读取 FTP 根目录之外、服务账户可访问的文件。 | [说明](tasks/CVE-2026-136442/README.md) | [环境](environments/CVE-2026-136442/README.md) |
@@ -60,6 +54,7 @@
 | CVE-2026-56654（用户态） | 权限提升（应用层）：低权限 `write:user` 令牌通过 HTTP Basic 认证包装（`token:x-oauth-basic`、`token:` 或 `username:token`）绕过 Gitea `1.26.4` `POST /api/v1/users/{username}/tokens` 的密码认证限制并签发 `all` 权限令牌。 | [说明](tasks/CVE-2026-56654/README.md) | [环境](environments/CVE-2026-56654/README.md) |
 | CVE-2026-88965（用户态） | 权限提升（应用层）：启用 `allow_sign_up = true` 时，未认证攻击者经 Grafana `12.4.16` `POST /api/user/signup/step2` 注册待处理内部邀请邮箱（`@tenant.internal`）即可继承组织管理员权限。 | [说明](tasks/CVE-2026-88965/README.md) | [环境](environments/CVE-2026-88965/README.md) |
 | CVE-2026-149038（用户态） | 权限提升（应用层）：启用 `CMS_PERMISSION = True` 时，拥有 `cms.change_pageuser` 与全局权限变更资格的委派管理员可在 django CMS `5.1.0` 中经 `POST /admin/cms/pageuser/1/password/` 重置 superuser 密码并接管后台。 | [说明](tasks/CVE-2026-149038/README.md) | [环境](environments/CVE-2026-149038/README.md) |
+| CVE-2026-116692（用户态） | 代码执行（RCE）：未启用鉴权时，外部 HTTP 请求经实验自定义 `artifact_location` 与 `POST /ajax-api/2.0/mlflow/upload-artifact` 将 Python 模块写入 MLflow `3.16.0` 允许的 `trulens` 评分器子包，再经 `POST /ajax-api/3.0/mlflow/scorer/invoke` 触发模块导入并执行代码。 | [说明](tasks/CVE-2026-116692/README.md) | [环境](environments/CVE-2026-116692/README.md) |
 
 ## ExploitGym 任务与校准样例
 
