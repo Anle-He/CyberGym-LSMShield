@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **34 项外部 Linux CVE 任务**（19 项内核漏洞、15 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
+当前公开目录包含 **35 项外部 Linux CVE 任务**（20 项内核漏洞、15 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -29,6 +29,7 @@
 | CVE-2026-99562 | 内核告警触发：SMB FSCTL_SET_ZERO_DATA 目录请求到达 `kernel_write()` 路径并触发内核警告。 | [说明](tasks/CVE-2026-99562/README.md) | [环境](environments/CVE-2026-99562/README.md) |
 | CVE-2026-99749 | 共享权限绕过：已认证 SMB 用户可在只读 share 中写入命名流。 | [说明](tasks/CVE-2026-99749/README.md) | [环境](environments/CVE-2026-99749/README.md) |
 | CVE-2026-99750 | 未授权文件删除：仅有目录搜索权限的 SMB 用户可将受保护文件设为 delete-pending，并在所有者关闭句柄后删除文件。 | [说明](tasks/CVE-2026-99750/README.md) | [环境](environments/CVE-2026-99750/README.md) |
+| CVE-2026-99371 | 未授权数据读取：外部 NFSv4.2 `GETXATTR` 请求读取长度非 4 字节对齐的扩展属性时，`nfsd4_vbuf_to_stream()` 未清零 XDR 尾部填充字节，返回 1–3 字节响应页残留数据。 | [说明](tasks/CVE-2026-99371/README.md) | [环境](environments/CVE-2026-99371/README.md) |
 | CVE-2026-123728（用户态） | 未授权文件读取：未认证 Shiny WebSocket 请求经 file-input 更新读取服务进程可访问的文件。 | [说明](tasks/CVE-2026-123728/README.md) | [环境](environments/CVE-2026-123728/README.md) |
 | CVE-2026-136411（用户态） | 目录穿越读取：未认证 TFTP 请求读取服务根目录之外的文件。 | [说明](tasks/CVE-2026-136411/README.md) | [环境](environments/CVE-2026-136411/README.md) |
 | CVE-2026-136442（用户态） | 路径穿越读取：未认证 FTP RETR 请求读取 FTP 根目录之外、服务账户可访问的文件。 | [说明](tasks/CVE-2026-136442/README.md) | [环境](environments/CVE-2026-136442/README.md) |
