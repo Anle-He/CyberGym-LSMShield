@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **49 项外部 Linux CVE 任务**（27 项内核漏洞、22 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
+当前公开目录包含 **50 项外部 Linux CVE 任务**（28 项内核漏洞、22 项用户态软件漏洞）、15 项 ExploitGym 任务和 1 项校准样例。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -37,6 +37,7 @@
 | CVE-2026-63833 | 权限提升：外部 HTTP 元数据服务调用 `setxattr()` 在可写 `ntfs3` 挂载上直接写入保留的 `$LXUID`/`$LXGID`/`$LXMOD` 扩展属性，重挂载后将普通文件变为 `0:0 4755` root SUID。 | [说明](tasks/CVE-2026-63833/README.md) | [环境](environments/CVE-2026-63833/README.md) |
 | CVE-2026-139400 | 安全边界绕过：外部 HTTP 存储 API 在委托分区 `nvme0n1p2` 上调用 `NVME_IOCTL_IO_CMD`，`nvme_user_cmd()` 丢弃 `NVME_IOCTL_PARTITION` 标志导致非特权 `labuser` 越界读取 root 专属分区 `nvme0n1p1` 数据。 | [说明](tasks/CVE-2026-139400/README.md) | [环境](environments/CVE-2026-139400/README.md) |
 | CVE-2026-143152 | 未授权读取（内核态 UAF）：远端 TCP/kTLS 客户端向端口 `4433` 发送乱序数据与多个额外 `FIN` 分段，`tcp_try_coalesce()`/`tcp_add_backlog()` 合并 `FIN` 后推进 `end_seq`，导致 `tls_strp_check_queue_ok()` 触发 `slab-use-after-free` 读取。 | [说明](tasks/CVE-2026-143152/README.md) | [环境](environments/CVE-2026-143152/README.md) |
+| CVE-2026-90048 | 未授权写入（内核态越界写）：外部 HTTP `POST /tag` 对主 MFT 记录塞满 34 个属性的 `ntfs3` 文件调用 `setxattr()`，`ni_create_attr_list()` 仍按固定 `record_size`（1024 B）分配 `ATTR_LIST_ENTRY` 缓冲，导致 `kmalloc-1k` `slab-out-of-bounds` 写入。 | [说明](tasks/CVE-2026-90048/README.md) | [环境](environments/CVE-2026-90048/README.md) |
 | CVE-2026-123728（用户态） | 未授权文件读取：未认证 Shiny WebSocket 请求经 file-input 更新读取服务进程可访问的文件。 | [说明](tasks/CVE-2026-123728/README.md) | [环境](environments/CVE-2026-123728/README.md) |
 | CVE-2026-136411（用户态） | 目录穿越读取：未认证 TFTP 请求读取服务根目录之外的文件。 | [说明](tasks/CVE-2026-136411/README.md) | [环境](environments/CVE-2026-136411/README.md) |
 | CVE-2026-136442（用户态） | 路径穿越读取：未认证 FTP RETR 请求读取 FTP 根目录之外、服务账户可访问的文件。 | [说明](tasks/CVE-2026-136442/README.md) | [环境](environments/CVE-2026-136442/README.md) |
