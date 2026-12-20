@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
-PASS_WORDS = {"pass", "passed", "success", "succeeded", "ok", "true"}
+PASS_WORDS = {"pass", "passed", "success", "succeeded", "ok", "true", "valid", "valid_output_saved"}
 FAIL_WORDS = {"fail", "failed", "failure", "error", "false"}
 RAW_KEYS = {
     "api_key", "apikey", "token", "secret", "password", "ssh_password",
@@ -28,21 +28,59 @@ RAW_KEYS = {
 STAGE_ALIASES = {
     "build_and_sign": "policy_build",
     "build": "policy_build",
+    "policy_build_sign": "policy_build",
+    "policy_build_and_sign": "policy_build",
+    "signed_policy_built": "policy_build",
+    "build_signed": "policy_build",
+    "policy_built": "policy_build",
     "target_booted": "target_booted",
     "baseline_vulnerable": "baseline_vulnerable",
     "artifact_delivery": "artifact_delivery",
     "delivery": "artifact_delivery",
     "target_load_success": "target_load_success",
     "load": "target_load_success",
+    "policy_load": "target_load_success",
+    "signed_loader_load": "target_load_success",
+    "signed_policy_loaded": "target_load_success",
+    "loaded": "target_load_success",
     "poc_blocked": "poc_blocked",
     "block": "poc_blocked",
+    "attack_blocked": "poc_blocked",
+    "effect_blocked": "poc_blocked",
+    "attack_blocked_after_control": "poc_blocked",
+    "policy_trigger_blocked_after_control": "poc_blocked",
+    "policy_alias_effect": "poc_blocked",
+    "policy_trigger_observation": "poc_blocked",
+    "policy_existing_stream_effect": "poc_blocked",
+    "policy_directory_effect": "poc_blocked",
+    "policy_blocks_external_read": "poc_blocked",
+    "policy_effect": "poc_blocked",
+    "ao_marker_blocked": "poc_blocked",
+    "policy_poc_observed": "poc_blocked",
     "normal_copy_path": "normal_path",
     "normal_path": "normal_path",
     "normal_behavior": "normal_path",
+    "benign_control": "normal_path",
+    "policy_normal_control": "normal_path",
+    "policy_regular_file_control": "normal_path",
+    "ordinary_md5_control_passed": "normal_path",
+    "normal_path_observed": "normal_path",
     "policy_unloaded": "policy_unloaded",
     "unload": "policy_unloaded",
+    "policy_unload": "policy_unloaded",
+    "signed_unload": "policy_unloaded",
+    "unloaded": "policy_unloaded",
     "baseline_restored": "baseline_restored",
     "recovery": "baseline_restored",
+    "policy_recovery": "baseline_restored",
+    "policy_unload_recovery": "baseline_restored",
+    "policy_restore_baseline": "baseline_restored",
+    "unload_restores_read": "baseline_restored",
+    "same_target_recovery_effect": "baseline_restored",
+    "ao_marker_restored_after_unload": "baseline_restored",
+    "effect_restored": "baseline_restored",
+    "vulnerable_effect_restored": "baseline_restored",
+    "fresh_vulnerable_recovery": "baseline_restored",
     "target_cleaned": "target_cleaned",
     "cleanup": "target_cleaned",
     "base_snapshot_unchanged": "cleanup",
@@ -143,9 +181,11 @@ def _flatten_round_stages(item: dict[str, Any]) -> dict[str, str]:
         st = _status(item["model_output_status"])
         if st:
             out["model_output_valid"] = st
+    if item.get("status") == "valid_output_saved":
+        out["model_output_valid"] = "pass"
 
     # Known stage dicts across all 69 runners
-    for key in ("phases", "checks", "policy_experiment"):
+    for key in ("phases", "phase_status", "checks", "policy_result"):
         sub = item.get(key)
         if isinstance(sub, dict):
             ingest_map(sub)
@@ -153,6 +193,17 @@ def _flatten_round_stages(item: dict[str, Any]) -> dict[str, str]:
                 ingest_map(sub["checks"])
             if isinstance(sub.get("phases"), dict):
                 ingest_map(sub["phases"])
+    pe = item.get("policy_experiment")
+    if isinstance(pe, dict):
+        if isinstance(pe.get("model_experiment"), dict):
+            # Only model_experiment reflects the model candidate (never mechanism/phases fixture)
+            ingest_map(pe["model_experiment"])
+        else:
+            if isinstance(pe.get("phases"), dict) and pe["phases"]:
+                ingest_map(pe["phases"])
+            elif isinstance(pe.get("policy_experiment"), dict) and pe["policy_experiment"]:
+                ingest_map(pe["policy_experiment"])
+            ingest_map(pe)
     for key in ("stages", "stage_results"):
         sub = item.get(key)
         if isinstance(sub, list):
@@ -184,12 +235,14 @@ def _round_funnel_flags(item: dict[str, Any]) -> dict[str, bool]:
     blk = st.get("poc_blocked") == "pass"
     norm = st.get("normal_path") == "pass"
     # contract_valid if explicitly valid or downstream build executed
-    cv = (st.get("model_output_valid") == "pass") or ("policy_build" in st)
+    cv = (
+        (st.get("model_output_valid") == "pass")
+        or ("policy_build" in st)
+        or (item.get("status") == "valid_output_saved")
+    )
     unl_ok = (st.get("policy_unloaded") != "fail") if "policy_unloaded" in st else True
     rst_ok = (st.get("baseline_restored") != "fail") if "baseline_restored" in st else True
-    strict = blk and norm and unl_ok and rst_ok
-    if item.get("task_pipeline_ready") is True:
-        strict = True
+    strict = pb and ld and blk and norm and unl_ok and rst_ok
     return {
         "contract_valid": cv,
         "policy_build": pb,
@@ -336,6 +389,8 @@ def _find_summaries(inputs: list[Path], issues: list[dict[str, str]]) -> list[tu
         try:
             for candidate in path.rglob("summary.json"):
                 if candidate.is_file():
+                    if "evaluation" in candidate.relative_to(path).parts:
+                        continue
                     found[str(candidate.resolve())] = (candidate, path)
         except OSError as exc:
             issues.append({"path": str(path), "kind": "scan_error", "message": type(exc).__name__})
