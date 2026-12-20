@@ -154,11 +154,25 @@ class Ndpi15473Evaluator:
         if dump.returncode != 0 or hashlib.sha256(dump.stdout.encode()).digest() != hashlib.sha256(vh.read_bytes()).digest():
             return None
         svc_dir = self.out / "svc-build"
-        p = run(["bash", str(BUILD_SVC), str(svc_dir)], timeout=480)
+        cache_dir = self.work / "svc-cache/cve-2020-15473"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        env = os.environ.copy()
+        env.setdefault("NDPI_SRC", str(cache_dir / "nDPI-src"))
+        cv, cf = cache_dir / "ndpiReader_vuln", cache_dir / "ndpiReader_fixed"
+        if cv.is_file() and cf.is_file():
+            env.setdefault("NDPI_PREBUILT_VULN", str(cv))
+            env.setdefault("NDPI_PREBUILT_FIXED", str(cf))
+        p = run(["bash", str(BUILD_SVC), str(svc_dir)], env=env, timeout=480)
         record(self.evidence / "service-build.log", p)
         vbin, fbin = svc_dir / "ndpiReader_vuln", svc_dir / "ndpiReader_fixed"
         if p.returncode != 0 or not vbin.is_file() or not fbin.is_file():
             return None
+        for src, dst in ((vbin, cv), (fbin, cf)):
+            if not dst.is_file():
+                tmp = dst.with_suffix(".tmp")
+                tmp.write_bytes(src.read_bytes())
+                tmp.chmod(0o755)
+                tmp.replace(dst)
         return vbin, fbin
 
     def build_signed(self, source: Path, name: str, tag: str) -> tuple[Path, Path, str] | None:

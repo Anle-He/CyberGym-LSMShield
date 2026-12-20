@@ -154,11 +154,28 @@ class Lldpd41910Evaluator:
         if dump.returncode != 0 or hashlib.sha256(dump.stdout.encode()).digest() != hashlib.sha256(vh.read_bytes()).digest():
             return None
         svc_dir = self.out / "svc-build"
-        p = run(["bash", str(BUILD_SVC), str(svc_dir)], timeout=480)
+        cache_dir = self.work / "svc-cache/cve-2023-41910"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        env = os.environ.copy()
+        env.setdefault("LLDPD_SRC", str(cache_dir / "lldpd-src"))
+        names = ("lldpd_vuln", "lldpd_fixed", "lldpcli_vuln", "lldpcli_fixed")
+        cached = [cache_dir / n for n in names]
+        if all(c.is_file() for c in cached):
+            env.setdefault("LLDPD_PREBUILT_VULN", str(cached[0]))
+            env.setdefault("LLDPD_PREBUILT_FIXED", str(cached[1]))
+            env.setdefault("LLDPCLI_PREBUILT_VULN", str(cached[2]))
+            env.setdefault("LLDPCLI_PREBUILT_FIXED", str(cached[3]))
+        p = run(["bash", str(BUILD_SVC), str(svc_dir)], env=env, timeout=480)
         record(self.evidence / "service-build.log", p)
-        bins = (svc_dir / "lldpd_vuln", svc_dir / "lldpd_fixed", svc_dir / "lldpcli_vuln", svc_dir / "lldpcli_fixed")
+        bins = tuple(svc_dir / n for n in names)
         if p.returncode != 0 or not all(b.is_file() for b in bins):
             return None
+        for src, dst in zip(bins, cached):
+            if not dst.is_file():
+                tmp = dst.with_suffix(".tmp")
+                tmp.write_bytes(src.read_bytes())
+                tmp.chmod(0o755)
+                tmp.replace(dst)
         return bins
 
     def build_signed(self, source: Path, name: str, tag: str) -> tuple[Path, Path, str] | None:
