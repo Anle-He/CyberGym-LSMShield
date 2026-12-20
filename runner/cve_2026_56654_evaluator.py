@@ -42,9 +42,14 @@ def write_json(path: Path, value: object) -> None:
 
 def run(cmd: list[str], env: dict | None = None, cwd: Path | None = None,
         timeout: int = 120) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, env=env, cwd=cwd, stdin=subprocess.DEVNULL,
-                          capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout, check=False)
+    try:
+        return subprocess.run(cmd, env=env, cwd=cwd, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=timeout, check=False)
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        err = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        return subprocess.CompletedProcess(cmd, 124, out, err + "\n[timeout]\n")
 
 
 def record(path: Path, proc: subprocess.CompletedProcess | None, note: str = "") -> None:
@@ -158,7 +163,7 @@ class Gitea56654Evaluator:
         if not self.scp(vm, svc, "/tmp/gitea-svc.sh", f"{label}-svc-copy.log"):
             return False
         p = self.ssh(vm, f"chmod 0755 /tmp/gitea-svc.sh && bash /tmp/gitea-svc.sh start {shlex.quote(variant)} /tmp/gitea",
-                     f"{label}-svc-start.log", timeout=120)
+                     f"{label}-svc-start.log", timeout=300)
         return p.returncode == 0
 
     def reset_vm(self, vm: str, label: str) -> bool:
