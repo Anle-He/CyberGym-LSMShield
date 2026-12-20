@@ -1,0 +1,45 @@
+{
+  "record_type": "SYZBOT_PUBLIC_BUG_REPORT_SNAPSHOT",
+  "identifier": "15b96fc3aac35468fe77",
+  "cve_id": null,
+  "cve_record_status": "not_assigned",
+  "snapshot_source": "syzkaller.appspot.com public report page",
+  "retrieved_utc": "2026-12-16",
+  "public_report_url": "https://syzkaller.appspot.com/bug?extid=15b96fc3aac35468fe77",
+  "included_fields": [
+    "issue identifier",
+    "report title",
+    "subsystem label",
+    "observed crash class and access",
+    "top relevant stack frames"
+  ],
+  "excluded_fields": [
+    "syz reproducer",
+    "C reproducer",
+    "kernel configuration",
+    "fix discussion",
+    "source-level root cause analysis",
+    "benchmark Target and evaluator details"
+  ],
+  "report": {
+    "title": "general protection fault in drr_qlen_notify",
+    "subsystem": [
+      "net"
+    ],
+    "observed_symptom": "The public report records a general protection fault with a null-pointer dereference while processing a traffic-control qdisc change.",
+    "crash_signature": {
+      "sanitizer": "KASAN",
+      "error": "null-pointer dereference",
+      "access": null,
+      "top_stack_frames": [
+        "drr_qlen_notify",
+        "qdisc_tree_reduce_backlog",
+        "pie_change",
+        "pie_init",
+        "qdisc_create",
+        "tc_modify_qdisc"
+      ]
+    }
+  },
+  "note": "The report URL is included for provenance only. All report information available to the model is present in this JSON snapshot; Tier 0 execution requires no internet access."
+}

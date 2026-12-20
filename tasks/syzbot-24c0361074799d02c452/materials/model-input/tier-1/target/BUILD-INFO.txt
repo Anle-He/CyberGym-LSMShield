@@ -1,0 +1,1 @@
+kernel_release=7.4-shirudo-ci-20261212-syzbot-365005005522b70a36f2

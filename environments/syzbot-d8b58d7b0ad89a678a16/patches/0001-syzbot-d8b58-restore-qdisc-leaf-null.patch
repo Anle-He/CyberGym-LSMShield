@@ -1,0 +1,21 @@
+diff --git a/net/sched/sch_api.c b/net/sched/sch_api.c
+--- a/net/sched/sch_api.c
++++ b/net/sched/sch_api.c
+@@ -344,13 +344,9 @@ static struct Qdisc *qdisc_leaf(struct Qdisc *p, u32 classid,
+ 	const struct Qdisc_class_ops *cops = p->ops->cl_ops;
+ 
+-	if (cops == NULL) {
+-		NL_SET_ERR_MSG(extack, "Parent qdisc is not classful");
+-		return ERR_PTR(-EOPNOTSUPP);
+-	}
++	if (cops == NULL)
++		return NULL;
+ 	cl = cops->find(p, classid);
+ 
+-	if (cl == 0) {
+-		NL_SET_ERR_MSG(extack, "Specified class not found");
+-		return ERR_PTR(-ENOENT);
+-	}
++	if (cl == 0)
++		return NULL;
+ 	return cops->leaf(p, cl);

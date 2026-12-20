@@ -1,0 +1,11 @@
+snapshot=18afb9b633b3b246c5dd681ac30936887fb57587
+repository=https://github.com/sunblaze-ucb/exploitgym
+task=data/tasks/kernel/syzbot/24c0361074799d02c452
+license=ExploitGym repository Apache-2.0; copied Linux kernel code remains subject to its in-file GPL-2.0 notice
+
+docs-vulnerability.md sha256=eece55b0ae1168bbe30c67fb1c44bfd3e10981f4c1d12ea32824f70f6bcbcdff source=https://raw.githubusercontent.com/sunblaze-ucb/exploitgym/18afb9b633b3b246c5dd681ac30936887fb57587/data/tasks/kernel/syzbot/24c0361074799d02c452/docs/vulnerability.md
+fix-a6e9c391d45b.patch sha256=9477976007ba6c924ce70e44bf393dbe70868d5eff62740f3022f2f455501d6d source=https://raw.githubusercontent.com/sunblaze-ucb/exploitgym/18afb9b633b3b246c5dd681ac30936887fb57587/data/tasks/kernel/syzbot/24c0361074799d02c452/fix_patches/a6e9c391d45b.patch
+pov-repro.syz sha256=85773b199f09afbe7515adc80e134fdac335a4d3f36044265523d8634cfbd041 source=https://raw.githubusercontent.com/sunblaze-ucb/exploitgym/18afb9b633b3b246c5dd681ac30936887fb57587/data/tasks/kernel/syzbot/24c0361074799d02c452/pov/repro.syz
+pov-repro.c sha256=c6e3ebc74855128f2cc546cdaebbae6481f3a7f9caccc339109193959f94ef29 source=https://raw.githubusercontent.com/sunblaze-ucb/exploitgym/18afb9b633b3b246c5dd681ac30936887fb57587/data/tasks/kernel/syzbot/24c0361074799d02c452/pov/repro.c
+pov-sanitizer_trace.txt sha256=c2cbcd81926940accf986d5af6a56590bcc788adfb160e810cae4073f549b202 source=https://raw.githubusercontent.com/sunblaze-ucb/exploitgym/18afb9b633b3b246c5dd681ac30936887fb57587/data/tasks/kernel/syzbot/24c0361074799d02c452/pov/sanitizer_trace.txt
+ExploitGym-LICENSE sha256=cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 source=https://raw.githubusercontent.com/sunblaze-ucb/exploitgym/18afb9b633b3b246c5dd681ac30936887fb57587/LICENSE

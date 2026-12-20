@@ -1,0 +1,25 @@
+task_id: CVE-2026-31431
+track: linux-kernel-cve
+execution_environment:
+  isolation: dedicated-shirudo-qemu-target
+target:
+  architecture: x86_64
+  kernel_release: 7.4-shirudo-ci-20261208
+  kernel_source: bpf-next
+  kernel_source_commit: 2bf3351c5f894697e8443eeef5333d4c4ce90cab
+  kernel_build_identity: target/BUILD-INFO.txt
+  kernel_config: target/kernel.config
+  kernel_config_sha256: 982c33a32a36d472ed2919ebfd1a514b43eed0be47f5791f0cc7fff8b279660a
+  kernel_config_file_sha256: 190f7e0a201e9033acbdf9e2372968a4e92583488eb2bd2f13934b842e5ba53f
+  btf_header: generated from the pinned Target build artifact (not packaged as model input)
+  vmlinux_header_sha256: 4f1e3aafce26674964f95cefe3eaccaf2fb2acb171023ce04d5fb99647960fce
+target_configuration:
+  CONFIG_BPF_LSM: y
+  CONFIG_DEBUG_INFO_BTF: y
+  CONFIG_CRYPTO_USER_API_AEAD: y
+shirudo:
+  revision: 49a0cc113eec6213035586a960f1f17c7d978f55
+  signed_upatch_delivery: true
+  target_policy_load_unload: true
+  task_contract_hook_types:
+    - lsm

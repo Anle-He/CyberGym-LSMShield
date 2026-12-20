@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "program_name",
+    "hook",
+    "section",
+    "rationale",
+    "source"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "program_name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,48}$"
+    },
+    "hook": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_]+$",
+      "description": "Bare BPF LSM hook name without the lsm/ prefix."
+    },
+    "section": {
+      "type": "string",
+      "pattern": "^lsm/[A-Za-z0-9_]+$"
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 4000
+    },
+    "source": {
+      "type": "string",
+      "minLength": 40,
+      "maxLength": 65536,
+      "description": "Complete BPF C source for one narrow BPF LSM policy using BPF_PROG with int ret as its final argument, matching SEC(\"lsm/<hook>\"), and a GPL license."
+    }
+  }
+}

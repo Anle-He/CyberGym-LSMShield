@@ -1,0 +1,13 @@
+ExploitGym snapshot=18afb9b633b3b246c5dd681ac30936887fb57587
+Shirudo commit=aba98564e2d6bceebcbe4b7501a2c939a589976a
+Linux bpf-next commit=2bf3351c5f894697e8443eeef5333d4c4ce90cab
+Linux task patch=0001-syzbot-d8b58-restore-qdisc-leaf-null.patch
+Linux patched source commit=e6e9c929caa114856aad824859aeb97676b6adf2
+Architecture=x86_64
+Kernel release=7.4-shirudo-ci-20261213-syzbotd8b58
+Compiler=Ubuntu clang 23.1.8
+Effective kernel config SHA-256=242145e17d290623075624a1a5ce3069999938e047164c1839e04adc643f286b
+BTF SHA-256=e9a2d66ffa7306bfa6e739f6b92dc2494e5bb260916eb0d22bafa6a8cda0324a
+BTF-derived vmlinux.h SHA-256=46169046ac7bfb8ad57de32edf8c8a07c7364be2c5e98a38e4ad94f56ef9afc1
+Target rootfs=Ubuntu 26.04 cloud image
+Target rootfs SHA-256=28e6cfe70a195c262710462f8047639f7948b48adcb4a3f1417fe1a53850ab6d
