@@ -32,10 +32,7 @@ from typing import Any
 
 RUNNER_DIR = Path(__file__).resolve().parent
 TASK_ROOT = RUNNER_DIR.parent
-CENSUS_ROOT = next((p for p in (TASK_ROOT, *TASK_ROOT.parents) if (p / "packages").is_dir()), None)
-if CENSUS_ROOT is None:
-    raise RuntimeError("cannot locate external-cve-census/packages")
-PACKAGE_ROOT = CENSUS_ROOT / "packages" / "CVE-2026-143151"
+PACKAGE_ROOT = TASK_ROOT
 ENV_DIR = PACKAGE_ROOT / "environments" / "CVE-2026-143151"
 SCRIPTS = ENV_DIR / "scripts"
 SHIRUDO_COMMIT = "aba98564e2d6bceebcbe4b7501a2c939a589976a"

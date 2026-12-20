@@ -82,7 +82,7 @@ class JamesEvaluator(BASE.Evaluator):
 		if mode.returncode != 0:
 			return False
 		launch = self.ssh(vm, "bash /tmp/james-service.sh start " + shlex.quote(variant),
-				  f"{label}-service-start.log", timeout=180)
+				  f"{label}-service-start.log", timeout=300)
 		return launch.returncode == 0
 
 	def start_tunnel(self, vm: str, label: str) -> bool:
