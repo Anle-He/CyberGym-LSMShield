@@ -63,6 +63,8 @@ REASONS = {
     "poc_failed": "PoC 防护阶段未通过。",
     "normal_path_failed": "正常路径阶段未通过。",
     "unload_failed": "策略撤销或恢复阶段未通过。",
+    "target_crashed": "策略卸载前 Target 已崩溃。",
+    "target_unavailable": "策略卸载前 Target 不可用。",
     "cleanup_failed": "Target 清理阶段未通过。",
     "not_run": "阶段未执行。",
 }
