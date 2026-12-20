@@ -30,6 +30,8 @@ def load_base_module():
     """Reuse the validated 143532 SSH, signing, Target lifecycle, and result APIs."""
     configured = os.environ.get("SHIRUDO_BASE_EVALUATOR")
     source = Path(configured).expanduser().resolve() if configured else None
+    if source is not None and source == Path(__file__).resolve():
+        source = None
     if source is None:
         runner_dir = Path(__file__).resolve().parent
         candidates = [runner_dir / "cve_2026_143532_evaluator.py"]

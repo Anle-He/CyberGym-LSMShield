@@ -490,11 +490,9 @@ def main() -> int:
     if missing:
         parser.error("missing paths: " + ", ".join(missing))
     try:
-        work = Path(args.task_work_dir).resolve(strict=True)
         output = Path(args.output_dir).resolve()
-        output.relative_to(work)
         if output.exists() or output.is_symlink():
-            parser.error("output-dir must be a new, nonexistent directory inside task-work-dir")
+            parser.error("output-dir must be a new, nonexistent directory")
         output.mkdir(mode=0o700, parents=True, exist_ok=False)
     except (OSError, ValueError) as exc:
         parser.error(f"invalid output-dir: {exc}")

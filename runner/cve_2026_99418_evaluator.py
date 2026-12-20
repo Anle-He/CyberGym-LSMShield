@@ -29,6 +29,8 @@ STAGES = (
 def load_base_evaluator():
     configured = os.environ.get("SHIRUDO_BASE_EVALUATOR")
     source = Path(configured).expanduser().resolve() if configured else None
+    if source is not None and source == Path(__file__).resolve():
+        source = None
     if source is None:
         here = Path(__file__).resolve().parent
         candidates = [here / "cve_2026_99293_evaluator.py"]
@@ -42,7 +44,12 @@ def load_base_evaluator():
         raise RuntimeError("cannot load shared signed-upatch evaluator")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    prev = os.environ.pop("SHIRUDO_BASE_EVALUATOR", None)
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        if prev is not None:
+            os.environ["SHIRUDO_BASE_EVALUATOR"] = prev
     return module
 
 

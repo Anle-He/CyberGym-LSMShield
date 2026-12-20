@@ -134,7 +134,6 @@ def main() -> int:
         fixture_code, fixture_status = None, "skipped"
     else:
         fdir = run_dir / "mechanism-fixture"
-        fdir.mkdir(mode=0o700)
         fixture_code, fsummary = invoke_eval(shirudo_root, task_work_dir, fixed_art, fdir, None)
         fixture_status = "pass" if (fixture_code == 0 or fsummary.get("status") == "experiment_completed") else "incomplete"
 

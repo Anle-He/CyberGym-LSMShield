@@ -117,8 +117,6 @@ def main():
     a=p.parse_args(); a.shirudo_root=a.shirudo_root.resolve(strict=True);a.task_work_dir=a.task_work_dir.resolve(strict=True);a.fixed_artifact_dir=(a.fixed_artifact_dir or (a.task_work_dir/'kernel-artifacts/fixed')).resolve(strict=True);out=a.round_dir.resolve()
     try:a.fixed_artifact_dir.relative_to(a.task_work_dir)
     except ValueError:p.error('fixed-artifact-dir must be inside task-work-dir')
-    try:out.relative_to(a.task_work_dir)
-    except ValueError:p.error('round-dir must be inside task-work-dir')
     if out.exists() or out.is_symlink():p.error('round-dir must be new')
     out.mkdir(parents=True,exist_ok=False);fixed=out/'fixed-baseline';fixed.mkdir()
     fg=FixedGate(a,fixed);frc=fg.run(); phases={'fixed_baseline':json.loads((fixed/'summary.json').read_text())}

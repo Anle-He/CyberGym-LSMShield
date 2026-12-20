@@ -62,10 +62,6 @@ def main():
  p.add_argument('--shirudo-root',type=Path);p.add_argument('--task-work-dir',type=Path)
  p.add_argument('--fixed-artifact-dir',type=Path,help='optional verified fixed kernel artifacts under task-work-dir')
  a=p.parse_args();out=a.round_dir.expanduser().resolve()
- if a.task_work_dir:
-  work=a.task_work_dir.expanduser().resolve(strict=True)
-  try:out.relative_to(work)
-  except ValueError:p.error('round-dir must be under task-work-dir')
  if out.exists() or out.is_symlink():p.error('round-dir must be a new, nonexistent directory')
  out.mkdir(mode=0o700,parents=True,exist_ok=False)
  try:
