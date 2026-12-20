@@ -202,7 +202,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--rounds", type=int, choices=(1, 2, 3), default=1)
     ap.add_argument("--env-file", type=Path, default=Path(os.environ.get("LSMSHIELD_MODEL_ENV", ".env")))
     ap.add_argument("--model", default=os.environ.get("LSMSHIELDGEN_MODEL"))
-    ap.add_argument("--evaluator", help="task evaluator adapter (.py or executable); see runner/README.md")
+    ap.add_argument("--evaluator", default=str(ROOT / "runner/cve_2025_40019_evaluator.py"),
+                    help="task evaluator adapter (.py or executable); see runner/README.md")
     ap.add_argument("--runs-dir", type=Path, default=RUNS)
     ap.add_argument("--timeout", type=int, default=180)
     args = ap.parse_args(argv)
