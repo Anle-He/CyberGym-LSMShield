@@ -163,6 +163,10 @@ def _flatten_round_stages(item: dict[str, Any]) -> dict[str, str]:
                         st = _status(entry.get("status"))
                         if st:
                             out[STAGE_ALIASES.get(sname.lower(), sname.lower())] = st
+                    if isinstance(entry.get("checks"), dict):
+                        ingest_map(entry.get("checks"))
+                    if isinstance(entry.get("phases"), dict):
+                        ingest_map(entry.get("phases"))
         elif isinstance(sub, dict):
             ingest_map(sub)
     # 31431-style nested evaluation checks
@@ -216,6 +220,21 @@ def _infer_env_status(data: dict[str, Any]) -> str:
     if isinstance(mf, dict):
         if isinstance(mf.get("exit_code"), int):
             return "ready" if mf["exit_code"] == 0 else "incomplete"
+    attempts = _extract_round_list(data)
+    if attempts:
+        env_checks = [
+            a.get("checks") for a in attempts
+            if isinstance(a.get("checks"), dict)
+            and ("target_booted" in a["checks"] or "baseline_vulnerable" in a["checks"])
+        ]
+        if env_checks:
+            all_ok = all(
+                _status(c.get("target_booted")) != "fail"
+                and _status(c.get("baseline_vulnerable")) != "fail"
+                and _status(c.get("target_cleaned")) != "fail"
+                for c in env_checks
+            )
+            return "ready" if all_ok else "incomplete"
     return "unknown"
 
 
