@@ -165,7 +165,7 @@ class Grafana88965Evaluator:
         if not self.scp(vm, svc, "/tmp/graf-svc.sh", f"{label}-svc-copy.log"):
             return False
         p = self.ssh(vm, f"chmod 0755 /tmp/graf-svc.sh && bash /tmp/graf-svc.sh start {shlex.quote(variant)} /opt/grafana.deb",
-                     f"{label}-svc-start.log", timeout=420)
+                     f"{label}-svc-start.log", timeout=720)
         return p.returncode == 0
 
     def reset_vm(self, vm: str, label: str) -> bool:
