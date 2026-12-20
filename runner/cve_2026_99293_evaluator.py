@@ -236,7 +236,7 @@ class Evaluator(BASE.Evaluator):
             BASE.record(self.out / "evidence" / f"{label}-smbclient-missing.log",
                         None, "The operator host requires smbclient")
             return None
-        for port in range(30000, 40000):
+        for port in __import__("random").sample(range(30000, 40000), 10000):
             with socket.socket() as probe:
                 try:
                     probe.bind(("127.0.0.1", port))

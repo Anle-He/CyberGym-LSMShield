@@ -84,7 +84,7 @@ class Evaluator:
     def environment(self, vm_name: str) -> dict[str, str]:
         env = os.environ.copy()
         if vm_name not in self.target_ports:
-            for port in range(22000, 23000):
+            for port in __import__("random").sample(range(22000, 23000), 1000):
                 with socket.socket() as probe:
                     try:
                         probe.bind(("127.0.0.1", port))

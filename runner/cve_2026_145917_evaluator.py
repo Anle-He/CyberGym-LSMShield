@@ -47,7 +47,7 @@ class Evaluator(H.Evaluator):
         env = super().environment(vm)
         env["SHIRUDO_COMMON_DIR"] = str((self.envdir / "common").resolve())
         if vm not in self.smb_ports:
-            for port in range(30000, 40000):
+            for port in __import__("random").sample(range(30000, 40000), 10000):
                 with socket.socket() as probe:
                     try:
                         probe.bind(("127.0.0.1", port))

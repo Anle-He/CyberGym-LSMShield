@@ -109,7 +109,7 @@ class WishEvaluator(BASE.Evaluator):
     def start_tunnel(self, vm: str, label: str) -> bool:
         key, target_port = self.ssh_paths(vm)
         selected = None
-        for port in range(24000, 25000):
+        for port in __import__("random").sample(range(24000, 25000), 1000):
             with socket.socket() as probe:
                 try:
                     probe.bind(("127.0.0.1", port))
