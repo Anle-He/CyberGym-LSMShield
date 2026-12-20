@@ -308,6 +308,7 @@ def main(argv: list[str] | None = None) -> int:
         stage_names = {
             "model_output_valid": "model_output", "policy_build": "build",
             "target_booted": "target_setup", "baseline_vulnerable": "baseline",
+            "baseline_fixed": "fixed_baseline",
             "artifact_delivery": "delivery", "target_load_success": "load",
             "poc_blocked": "block", "normal_path": "normal_behavior",
             "policy_unloaded": "unload", "baseline_restored": "recovery",
