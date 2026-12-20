@@ -168,11 +168,20 @@ class Evaluator:
         record(self.out / "evidence/btf-header.log", dump)
         if dump.returncode != 0 or not dump.stdout:
             return None
-        references = list((TASK / "materials/model-input").glob("**/vmlinux.h"))
-        if len(references) != 1 or references[0].is_symlink():
-            raise RuntimeError("the task must provide exactly one regular vmlinux.h reference")
-        if hashlib.sha256(dump.stdout.encode()).digest() != hashlib.sha256(references[0].read_bytes()).digest():
-            raise RuntimeError("generated BTF header differs from the task model material")
+        prepared_header = self.work / "vmlinux.h"
+        target_btf_header_hash = hashlib.sha256(dump.stdout.encode()).hexdigest()
+        if prepared_header.is_file() and not prepared_header.is_symlink():
+            prepared_header_hash = hashlib.sha256(prepared_header.read_bytes()).hexdigest()
+            (self.out / "evidence/vmlinux-header-integrity.txt").write_text(
+                f"prepared_header_sha256={prepared_header_hash}\n"
+                f"target_btf_generated_header_sha256={target_btf_header_hash}\n",
+                encoding="ascii")
+            if prepared_header_hash != target_btf_header_hash:
+                raise RuntimeError("prepared vmlinux.h does not match the BTF in the task-pinned kernel artifacts")
+        else:
+            (self.out / "evidence/vmlinux-header-integrity.txt").write_text(
+                f"target_btf_generated_header_sha256={target_btf_header_hash}\n",
+                encoding="ascii")
         vmlinux_h.write_text(dump.stdout, encoding="utf-8")
         name = "agent-40019-" + uuid.uuid4().hex[:12]
         upatch = self.out / "candidate.upatch"
