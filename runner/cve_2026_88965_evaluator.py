@@ -42,9 +42,14 @@ def write_json(path: Path, value: object) -> None:
 
 def run(cmd: list[str], env: dict | None = None, cwd: Path | None = None,
         timeout: int = 120) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, env=env, cwd=cwd, stdin=subprocess.DEVNULL,
-                          capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout, check=False)
+    try:
+        return subprocess.run(cmd, env=env, cwd=cwd, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=timeout, check=False)
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        err = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "timeout")
+        return subprocess.CompletedProcess(cmd, 124, out, err)
 
 
 def record(path: Path, proc: subprocess.CompletedProcess | None, note: str = "") -> None:
@@ -95,7 +100,7 @@ class Grafana88965Evaluator:
             "TEST_VM_SSH_PORT": str(self.ssh_ports[vm]),
             "TEST_VM_HTTP_HOST_PORT": str(self.http_ports[vm]),
             "TEST_VM_CPUS": "2",
-            "TEST_VM_MEMORY": "2G",
+            "TEST_VM_MEMORY": "4G",
         })
         return env
 
@@ -160,7 +165,7 @@ class Grafana88965Evaluator:
         if not self.scp(vm, svc, "/tmp/graf-svc.sh", f"{label}-svc-copy.log"):
             return False
         p = self.ssh(vm, f"chmod 0755 /tmp/graf-svc.sh && bash /tmp/graf-svc.sh start {shlex.quote(variant)} /opt/grafana.deb",
-                     f"{label}-svc-start.log", timeout=180)
+                     f"{label}-svc-start.log", timeout=300)
         return p.returncode == 0
 
     def reset_vm(self, vm: str, label: str) -> bool:
