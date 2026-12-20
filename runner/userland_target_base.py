@@ -74,7 +74,7 @@ class Evaluator:
 
     @staticmethod
     def _reserve_port(lo: int, hi: int, used: set[int]) -> int:
-        for port in range(lo, hi):
+        for port in __import__("random").sample(range(lo, hi), hi - lo):
             if port in used:
                 continue
             with socket.socket() as probe:

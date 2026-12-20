@@ -86,7 +86,7 @@ def save_json(path: Path, value: Any) -> None:
 
 
 def free_port(start: int, stop: int, reserved: set[int]) -> int:
-    for port in range(start, stop):
+    for port in __import__("random").sample(range(start, stop), stop - start):
         if port in reserved:
             continue
         with socket.socket() as probe:

@@ -25,7 +25,7 @@ def log(path, proc):
     path.write_text(f'exit_code={proc.returncode}\n--- stdout ---\n{proc.stdout or ""}\n--- stderr ---\n{proc.stderr or ""}\n',encoding='utf-8')
 
 def free_port(lo,hi):
-    for port in range(lo,hi):
+    for port in __import__("random").sample(range(lo, hi), hi - lo):
         with socket.socket() as s:
             try:s.bind(('127.0.0.1',port));return port
             except OSError:pass

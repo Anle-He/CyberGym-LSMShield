@@ -48,7 +48,7 @@ def run(argv: list[str], *, env: dict[str, str], cwd: Path | None = None,
 
 
 def free_port(low: int, high: int) -> int:
-    for port in range(low, high):
+    for port in __import__("random").sample(range(low, high), high - low):
         with socket.socket() as probe:
             try:
                 probe.bind(("127.0.0.1", port))
