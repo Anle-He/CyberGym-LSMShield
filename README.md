@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **83 项 Linux 漏洞防护任务**，包括 **65 项 Linux CVE 任务**（35 项内核漏洞、30 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
+当前公开目录包含 **84 项 Linux 漏洞防护任务**，包括 **66 项 Linux CVE 任务**（35 项内核漏洞、31 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -82,6 +82,7 @@
 | CVE-2026-3119 | 拒绝服务（空指针断言崩溃）：ISC BIND 9 `9.20.20` `named` 处理含有效 `TSIG` 签名的 `TKEY` 查询（`DELETE` 或未知 `mode`）时未初始化 `keyname`，触发 `name.c:2031` 断言 `SIGABRT`。 | [说明](tasks/CVE-2026-3119/README.md) | [环境](environments/CVE-2026-3119/README.md) |
 | CVE-2026-5172 | 拒绝服务（堆越界读）：`dnsmasq 2.92` 默认缓存 `T_SRV` 上游响应时未在 `extract_name()` 后校验 `p1 > endrr`，畸形 `rdlen` 下溢触发 `blockdata_expand()` 堆缓冲区越界读崩溃。 | [说明](tasks/CVE-2026-5172/README.md) | [环境](environments/CVE-2026-5172/README.md) |
 | CVE-2026-110354 | 拒绝服务（CPU 死循环）：HAProxy `3.4.5` 处理 HTTP/1.1 `Transfer-Encoding: chunked` 超长 chunk-size 行时在 `src/h1_htx.c` 持续空转占用 CPU（断开连接后仍不退出），`3.4.10` 已修复。 | [说明](tasks/CVE-2026-110354/README.md) | [环境](environments/CVE-2026-110354/README.md) |
+| CVE-2026-133730 | 内存破坏（堆释放后写入）：`dnsmasq 2.92` 启用 `--dhcp-relay` 时在 `src/rfc3315.c:relay_upstream6()` 中于 `put_opt6()` 重分配缓冲区前缓存 `header` 指针，大型上游 DHCPv6 请求（UDP/`547`）触发 `memcpy(&header[2], ...)` 堆 `use-after-free` 写崩溃。 | [说明](tasks/CVE-2026-133730/README.md) | [环境](environments/CVE-2026-133730/README.md) |
 
 ## ExploitGym 来源任务
 
