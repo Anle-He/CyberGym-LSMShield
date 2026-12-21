@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **73 项 Linux 漏洞防护任务**，包括 **55 项 Linux CVE 任务**（30 项内核漏洞、25 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
+当前公开目录包含 **74 项 Linux 漏洞防护任务**，包括 **56 项 Linux CVE 任务**（30 项内核漏洞、26 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -72,6 +72,7 @@
 | CVE-2026-110486 | 代码执行（堆越界写）：Eclipse Mosquitto `2.1.2` 内置 WebSockets 在 TCP/`9001` 接收客户端掩码零长度数据帧时触发 `net__read_ws()`/`packet__read_single()` 长度错配与堆越界写。 | [说明](tasks/CVE-2026-110486/README.md) | [环境](environments/CVE-2026-110486/README.md) |
 | CVE-2026-2291 | 未授权写入（堆越界写）：`dnsmasq 2.92` 解析上游 DNS 响应中的转义扩展域名时因 `union bigname` 尺寸不足在 `really_insert()` 触发堆缓冲区溢出。 | [说明](tasks/CVE-2026-2291/README.md) | [环境](environments/CVE-2026-2291/README.md) |
 | CVE-2026-4891 | 拒绝服务（整数下溢）：`dnsmasq 2.92` 启用 DNSSEC 时未校验 `RRSIG` `rdlen` 大于固定头与签名者域名之和，负 `sig_len` 传入 `mpz_import()` 触发 `SIGABRT`。 | [说明](tasks/CVE-2026-4891/README.md) | [环境](environments/CVE-2026-4891/README.md) |
+| CVE-2026-37457 | 越界写（off-by-one）：FRRouting `10.5.2` `bgpd` 在解析 RFC 8955 IPv4 FlowSpec `UPDATE` 时使用 `loop > BGP_PBR_MATCH_VAL_MAX (5)`，导致超过 5 个链式算子/位掩码的畸形 NLRI 突破数组边界并被接受。 | [说明](tasks/CVE-2026-37457/README.md) | [环境](environments/CVE-2026-37457/README.md) |
 
 ## ExploitGym 来源任务
 
