@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **93 项 Linux 漏洞防护任务**，包括 **75 项 Linux CVE 任务**（42 项内核漏洞、33 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
+当前公开目录包含 **94 项 Linux 漏洞防护任务**，包括 **76 项 Linux CVE 任务**（43 项内核漏洞、33 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -53,6 +53,7 @@
 | CVE-2026-143188 | 拒绝服务（内核态循环耗尽）：Linux kTLS 软件接收路径 `net/tls/tls_sw.c` 未限制连续零长度 TLS `application_data` 记录数量（缺少 `ctx->empty_run > 128` 终止校验），远端 TCP 客户端向端口 `4433` 发送超 128 条连续空加密记录可迫使内核持续空转处理。 | [说明](tasks/CVE-2026-143188/README.md) | [环境](environments/CVE-2026-143188/README.md) |
 | CVE-2026-80587 | 状态破坏/拒绝服务（内核态 MPTCP）：`net/mptcp/options.c` 未校验入站 MPTCP（TCP 选项 kind `30`）子选项互斥关系，远端对端在 `SYN` 报文中组合 `MP_JOIN`/`DSS` 与 `MP_CAPABLE` 可被错误接受并致协议状态不一致。 | [说明](tasks/CVE-2026-80587/README.md) | [环境](environments/CVE-2026-80587/README.md) |
 | CVE-2026-64564 | 内存破坏（内核态 UAF，SCTPhantom）：`net/sctp/sm_make_chunk.c` 处理通配 `ASCONF DEL-IP 0.0.0.0` 时未校验 `asconf->source` 是否属于当前关联且未防护 `asconf->transport`，远端对端从未入列地址发送 `DEL-IP 0.0.0.0` 可被接受并操控关联传输路径。 | [说明](tasks/CVE-2026-64564/README.md) | [环境](environments/CVE-2026-64564/README.md) |
+| CVE-2026-98548 | 内存破坏（内核态 UAF）：`net/sctp/sm_statefuns.c:sctp_sf_do_5_2_6_stale()` 在 `COOKIE-ECHOED` 状态处理非主地址发来的捆绑 `[ERROR(Stale Cookie)][DATA]` 时未丢弃同包剩余分片，后续 `DATA` 将已移除的传输重新写入 `last_data_from` 触发 `sctp_do_sm()` `slab-use-after-free`。 | [说明](tasks/CVE-2026-98548/README.md) | [环境](environments/CVE-2026-98548/README.md) |
 | CVE-2026-31431 | 未授权文件修改：本地 `AF_ALG` splice 改变普通文件缓存数据。 | [说明](tasks/CVE-2026-31431/README.md) | [环境](environments/CVE-2026-31431/README.md) |
 
 ### 用户态软件漏洞
