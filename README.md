@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **88 项 Linux 漏洞防护任务**，包括 **70 项 Linux CVE 任务**（38 项内核漏洞、32 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
+当前公开目录包含 **89 项 Linux 漏洞防护任务**，包括 **71 项 Linux CVE 任务**（39 项内核漏洞、32 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -49,6 +49,7 @@
 | CVE-2026-74586 | 内存破坏（内核态悬垂指针/UAF）：SCTP 对端在同一 `ASCONF` 块中同时发送 `ADD-IP` 与同址 `DEL-IP`（或通配 `0.0.0.0`）时，`net/sctp/associola.c:sctp_assoc_rm_peer()` 未清空 `asoc->new_transport`，致使后续 `HEARTBEAT` 经悬垂传输指针发往已删地址。 | [说明](tasks/CVE-2026-74586/README.md) | [环境](environments/CVE-2026-74586/README.md) |
 | CVE-2026-31738 | 拒绝服务（内核态无限循环）：桥接 VXLAN 代理在 `drivers/net/vxlan/vxlan_core.c:vxlan_na_create()` 解析 ICMPv6 Neighbor Solicitation 的 ND 选项时未校验 `opt_len != 0` 与剩余长度，畸形零长度选项触发 softirq 死循环并致 Target 挂死。 | [说明](tasks/CVE-2026-31738/README.md) | [环境](environments/CVE-2026-31738/README.md) |
 | CVE-2026-72408 | 未授权读取/越界访问（内核态 GRO）：Geneve 驱动在未启用 `IFLA_GENEVE_GRO_HINT` 时，`drivers/net/geneve.c:geneve_gro_complete()` 仍无条件调用 `geneve_opt_gro_hint_off()`，致使携 `GRO_HINT` 选项（`0x0100/1/1`）的 UDP/`6081` 报文误改内层完成偏移并触发 GRO 完成异常。 | [说明](tasks/CVE-2026-72408/README.md) | [环境](environments/CVE-2026-72408/README.md) |
+| CVE-2026-100026 | 内存破坏/拒绝服务（内核态栈越界写）：`nftables` `inet` `ingress` 钩子调用 `nf_send_unreach()`/`nf_send_unreach6()` 时未清零 `IPCB(skb)`/`IP6CB(skb)`，致使外层带 `Record Route` 等选项的 IPIP 报文解封后在 `__ip_options_echo()` 触发栈缓冲区溢出与内核 panic。 | [说明](tasks/CVE-2026-100026/README.md) | [环境](environments/CVE-2026-100026/README.md) |
 | CVE-2026-31431 | 未授权文件修改：本地 `AF_ALG` splice 改变普通文件缓存数据。 | [说明](tasks/CVE-2026-31431/README.md) | [环境](environments/CVE-2026-31431/README.md) |
 
 ### 用户态软件漏洞
