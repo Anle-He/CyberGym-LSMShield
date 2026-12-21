@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **92 项 Linux 漏洞防护任务**，包括 **74 项 Linux CVE 任务**（42 项内核漏洞、32 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
+当前公开目录包含 **93 项 Linux 漏洞防护任务**，包括 **75 项 Linux CVE 任务**（42 项内核漏洞、33 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -91,6 +91,7 @@
 | CVE-2026-110354 | 拒绝服务（CPU 死循环）：HAProxy `3.4.5` 处理 HTTP/1.1 `Transfer-Encoding: chunked` 超长 chunk-size 行时在 `src/h1_htx.c` 持续空转占用 CPU（断开连接后仍不退出），`3.4.10` 已修复。 | [说明](tasks/CVE-2026-110354/README.md) | [环境](environments/CVE-2026-110354/README.md) |
 | CVE-2026-133730 | 内存破坏（堆释放后写入）：`dnsmasq 2.92` 启用 `--dhcp-relay` 时在 `src/rfc3315.c:relay_upstream6()` 中于 `put_opt6()` 重分配缓冲区前缓存 `header` 指针，大型上游 DHCPv6 请求（UDP/`547`）触发 `memcpy(&header[2], ...)` 堆 `use-after-free` 写崩溃。 | [说明](tasks/CVE-2026-133730/README.md) | [环境](environments/CVE-2026-133730/README.md) |
 | CVE-2026-37459 | 拒绝服务（整数下溢）：FRRouting `10.5.2` `bgpd` 在 `bgpd/bgp_attr.c:bgp_attr_nhc()` 解析 Path Attribute `39`（NHC）TLV 时漏计 4 字节 TLV 头导致 `uint16_t length` 下溢（`65534`），越界吞噬相邻 BGP 属性并导致会话/解析异常。 | [说明](tasks/CVE-2026-37459/README.md) | [环境](environments/CVE-2026-37459/README.md) |
+| CVE-2026-110353 | 拒绝服务（CPU 死循环）：HAProxy `3.4.5` 的 `src/mux_h2.c:h2c_handle_ping()` 缺少短读校验，远端 TCP 客户端发送截断的 HTTP/2 `PING` 帧（`len=8`、仅 1–7 字节载荷）可致工作线程持续 100% CPU 空转，`3.4.10` 已修复。 | [说明](tasks/CVE-2026-110353/README.md) | [环境](environments/CVE-2026-110353/README.md) |
 
 ## ExploitGym 来源任务
 
