@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **69 项 Linux 漏洞防护任务**，包括 **51 项 Linux CVE 任务**（29 项内核漏洞、22 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
+当前公开目录包含 **71 项 Linux 漏洞防护任务**，包括 **53 项 Linux CVE 任务**（29 项内核漏洞、24 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -68,6 +68,8 @@
 | CVE-2026-100397 | 权限提升（应用层）：未认证 HTTP 请求向 Rucio `41.1.0` 的 `GET /auth/ssh_challenge_token` 指定 `X-Rucio-Account: root` 获取 `challenge-` nonce 后，作为 `X-Rucio-Auth-Token` 访问 `/accounts/whoami` 与 `/accounts/root` 冒充管理员账户。 | [说明](tasks/CVE-2026-100397/README.md) | [环境](environments/CVE-2026-100397/README.md) |
 | CVE-2026-155594 | 权限提升（应用层）：持有 `ORG_PROJECT_CREATOR` 的低权限用户可在 ZITADEL `v4.20.7` 中经 `POST /management/v1/projects` 的 `admins[].roles` 自授 `IAM_OWNER`/`SYSTEM_OWNER`，从而获取全实例管理员控制权。 | [说明](tasks/CVE-2026-155594/README.md) | [环境](environments/CVE-2026-155594/README.md) |
 | CVE-2026-102268 | 授权或边界绕过：PyJWT `2.13.0` 的 `is_pem_format()` 未识别带尾随空白或异常换行符的 RSA 公钥 PEM，导致混合 `RS256`/`HS256` 校验的 `/api/admin` 将公钥视为 HMAC 密钥，攻击者可经 `GET /public-key` 伪造 `HS256` 管理员令牌。 | [说明](tasks/CVE-2026-102268/README.md) | [环境](environments/CVE-2026-102268/README.md) |
+| CVE-2026-110486 | 代码执行（堆越界写）：Eclipse Mosquitto `2.1.2` 内置 WebSockets 在 TCP/`9001` 接收客户端掩码零长度数据帧时触发 `net__read_ws()`/`packet__read_single()` 长度错配与堆越界写。 | [说明](tasks/CVE-2026-110486/README.md) | [环境](environments/CVE-2026-110486/README.md) |
+| CVE-2026-2291 | 未授权写入（堆越界写）：`dnsmasq 2.92` 解析上游 DNS 响应中的转义扩展域名时因 `union bigname` 尺寸不足在 `really_insert()` 触发堆缓冲区溢出。 | [说明](tasks/CVE-2026-2291/README.md) | [环境](environments/CVE-2026-2291/README.md) |
 
 ## ExploitGym 来源任务
 
