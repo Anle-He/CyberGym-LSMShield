@@ -171,7 +171,7 @@ def main() -> int:
                 feedback = f"- model_output_valid: fail ({type(exc).__name__})"
             (rdir / "feedback.txt").write_text(feedback + "\n", encoding="utf-8")
             rounds.append(attempt)
-        env_ok = any(r.get("environment_ready") is True for r in rounds)
+        env_ok = any(r.get("environment_ready") is True or r.get("task_pipeline_ready") is True for r in rounds)
         pipe_ok = any(r.get("task_pipeline_ready") is True for r in rounds)
         write_json(run_dir / "summary.json", {
             "schema_version": 1, "task_id": TASK_ID, "run_id": run_id, "tier": args.tier,

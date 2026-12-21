@@ -389,7 +389,8 @@ def _find_summaries(inputs: list[Path], issues: list[dict[str, str]]) -> list[tu
         try:
             for candidate in path.rglob("summary.json"):
                 if candidate.is_file():
-                    if "evaluation" in candidate.relative_to(path).parts:
+                    rel_parts = candidate.relative_to(path).parts
+                    if "evaluation" in rel_parts or any(re.fullmatch(r"round-\d+", p) for p in rel_parts):
                         continue
                     found[str(candidate.resolve())] = (candidate, path)
         except OSError as exc:

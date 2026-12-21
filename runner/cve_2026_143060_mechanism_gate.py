@@ -240,11 +240,19 @@ class Gate:
         env = self.environment()
         env.update({"SHIRUDO_COMMIT": "aba98564e2d6bceebcbe4b7501a2c939a589976a",
                     "BPF_VMLINUX_BTF": str(btf)})
-        common = [str(tool), "-v", str(self.task_env), "-v", str(self.out), "-v", str(self.keys),
-                  "-v", str(self.artifact), "-v", str(self.work), "-e", "SHIRUDO_ROOT",
-                  "-e", "SHIRUDO_COMMIT", "-e", "TASK_WORK_DIR", "-e", "BPF_VMLINUX_BTF", "--"]
-        build = run(common + ["bash", str(wrapper), "build", str(self.policy_source), "--vmlinux",
-                              str(vmlinux_h), "--keys-dir", str(self.keys), "--name", name,
+        src_dir = self.policy_source.resolve().parent
+        mount_dirs = [self.task_env, self.out, self.keys, self.artifact, self.work]
+        if src_dir not in mount_dirs:
+            mount_dirs.append(src_dir)
+        common = [str(tool)]
+        for md in mount_dirs:
+            common.extend(["-v", str(md)])
+        common.extend(["-e", "SHIRUDO_ROOT",
+                       "-e", "SHIRUDO_COMMIT", "-e", "TASK_WORK_DIR", "-e", "BPF_VMLINUX_BTF", "--"])
+        flags = (f"-I{self.shirudo}/vendor/libbpf -I{self.shirudo}/bpf/lib "
+                 f"-I{self.shirudo}/vendor/libbpf/include/uapi -I/usr/include/x86_64-linux-gnu")
+        build = run(common + ["bash", str(wrapper), "build", str(self.policy_source.resolve()), "--vmlinux",
+                              str(vmlinux_h), "--extra-cflags", flags, "--keys-dir", str(self.keys), "--name", name,
                               "-o", str(upatch)], env=env, cwd=self.shirudo, timeout=900)
         record(self.out / "evidence/build-sign.log", build)
         if build.returncode or not upatch.is_file():

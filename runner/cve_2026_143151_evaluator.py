@@ -147,7 +147,8 @@ class Evaluator:
         return proc
 
     def run_in_build_container(self, argv: list[str], *, env: dict[str, str],
-                               timeout: int, cwd: Path) -> subprocess.CompletedProcess[str]:
+                               timeout: int, cwd: Path,
+                               extra_mounts: list[Path] | None = None) -> subprocess.CompletedProcess[str]:
         """Run pinned Shirudo operator commands with its own compiler/dependencies."""
         launcher = self.shirudo / "testing/container/run.sh"
         if launcher.is_symlink() or not launcher.is_file():
@@ -155,6 +156,9 @@ class Evaluator:
         mounts = [self.work, PACKAGE_ROOT]
         if self.out != self.work and self.work not in self.out.parents:
             mounts.append(self.out)
+        for extra in (extra_mounts or []):
+            if extra not in mounts and not any(m in extra.parents for m in mounts):
+                mounts.append(extra)
         command = [str(launcher)]
         for mount in mounts:
             if mount.is_symlink() or not mount.is_dir():
@@ -549,9 +553,10 @@ class Evaluator:
             [str(cli), "build", str(candidate.resolve()),
              "--vmlinux", str(vmlinux_h), "--extra-cflags",
              f"-I{self.shirudo}/vendor/libbpf -I{self.shirudo}/bpf/lib "
-             f"-I{self.shirudo}/vendor/libbpf/include/uapi",
+             f"-I{self.shirudo}/vendor/libbpf/include/uapi -I/usr/include/x86_64-linux-gnu",
              "--keys-dir", str(keys), "--name", name, "-o", str(upatch)],
-            cwd=self.shirudo, env=build_env, timeout=900)
+            cwd=self.shirudo, env=build_env, timeout=900,
+            extra_mounts=[candidate.resolve().parent])
         record(self.out / "evidence/policy-build-sign.log", build)
         if build.returncode or not upatch.is_file() or upatch.is_symlink():
             return None
