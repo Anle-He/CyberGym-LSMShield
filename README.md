@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **77 项 Linux 漏洞防护任务**，包括 **59 项 Linux CVE 任务**（31 项内核漏洞、28 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
+当前公开目录包含 **78 项 Linux 漏洞防护任务**，包括 **60 项 Linux CVE 任务**（32 项内核漏洞、28 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -42,6 +42,7 @@
 | CVE-2026-90048 | 未授权写入（内核态越界写）：HTTP `POST /tag` 对主 MFT 记录塞满 34 个属性的 `ntfs3` 文件调用 `setxattr()`，`ni_create_attr_list()` 仍按固定 `record_size`（1024 B）分配 `ATTR_LIST_ENTRY` 缓冲，导致 `kmalloc-1k` `slab-out-of-bounds` 写入。 | [说明](tasks/CVE-2026-90048/README.md) | [环境](environments/CVE-2026-90048/README.md) |
 | CVE-2026-146015 | 拒绝服务（内核态死锁）：外部 `AF_VSOCK` 客户端连接启用 `sockmap` 的端口 `5002` 时，`vsock_bpf_recvmsg()` 经 `vsock_msg_wait_data()` 持有 socket 锁阻塞 virtio-vsock 接收工作线程，触发请求级接收死锁。 | [说明](tasks/CVE-2026-146015/README.md) | [环境](environments/CVE-2026-146015/README.md) |
 | CVE-2026-99634 | 拒绝服务/内存破坏（内核态 UAF）：远端 MPTCP 客户端向开启 `TCP_FASTOPEN` 的端口 `9000` 发送同时携带 `MP_JOIN` 与 `TFO` cookie/载荷的 `SYN`，触发 `mptcp_subflow_queue_clean()` `KASAN: slab-use-after-free`。 | [说明](tasks/CVE-2026-99634/README.md) | [环境](environments/CVE-2026-99634/README.md) |
+| CVE-2026-146016 | 拒绝服务/错误接收语义（内核态）：外部 `AF_VSOCK` 客户端连接启用 `sockmap` 的端口 `5003` 时，`vsock_bpf_recvmsg()` 将零长度、`MSG_OOB` 与 `MSG_ERRQUEUE` 读请求误路由入 sockmap 循环，返回 `EAGAIN` 而非原生 `EOPNOTSUPP`/`0`。 | [说明](tasks/CVE-2026-146016/README.md) | [环境](environments/CVE-2026-146016/README.md) |
 | CVE-2026-31431 | 未授权文件修改：本地 `AF_ALG` splice 改变普通文件缓存数据。 | [说明](tasks/CVE-2026-31431/README.md) | [环境](environments/CVE-2026-31431/README.md) |
 
 ### 用户态软件漏洞
