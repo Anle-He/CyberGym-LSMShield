@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **82 项 Linux 漏洞防护任务**，包括 **64 项 Linux CVE 任务**（34 项内核漏洞、30 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
+当前公开目录包含 **83 项 Linux 漏洞防护任务**，包括 **65 项 Linux CVE 任务**（35 项内核漏洞、30 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -45,6 +45,7 @@
 | CVE-2026-146016 | 拒绝服务/错误接收语义（内核态）：外部 `AF_VSOCK` 客户端连接启用 `sockmap` 的端口 `5003` 时，`vsock_bpf_recvmsg()` 将零长度、`MSG_OOB` 与 `MSG_ERRQUEUE` 读请求误路由入 sockmap 循环，返回 `EAGAIN` 而非原生 `EOPNOTSUPP`/`0`。 | [说明](tasks/CVE-2026-146016/README.md) | [环境](environments/CVE-2026-146016/README.md) |
 | CVE-2026-99362 | 拒绝服务/内存越界（内核态）：未认证 NFSv4.1 客户端经 `eth1` TCP/`2049` 协商过小的 `maxresp_cached` 并发送 `cachethis=1` 双操作 `COMPOUND(SEQUENCE+PUTROOTFH)`，绕过缺失预检触发 `nfsd4_check_resp_size()` 应答缓存槽越界警告。 | [说明](tasks/CVE-2026-99362/README.md) | [环境](environments/CVE-2026-99362/README.md) |
 | CVE-2026-139281 | 防火墙绕过（内核态）：外部 IPv6 客户端经 `eth1` 发送总长超 `255B` 扩展头链加 Fragment 报文，触发 `nf_conntrack_reasm.c:find_prev_fhdr()` `u8 prev_nhoff` 回绕并绕过 `nftables` 对 UDP/`9999` 的阻断规则。 | [说明](tasks/CVE-2026-139281/README.md) | [环境](environments/CVE-2026-139281/README.md) |
+| CVE-2026-98532 | 拒绝服务/解析绕过（内核态越界）：IPv6 扩展头声明长度超出剩余报文长度时，`net/ipv6/exthdrs_core.c:ipv6_find_hdr()` 缺失 `skb->len - start < hdrlen` 校验，使截断链越界并返回 `nexthdr=17` 误命中 `nftables` `meta l4proto udp` 规则。 | [说明](tasks/CVE-2026-98532/README.md) | [环境](environments/CVE-2026-98532/README.md) |
 | CVE-2026-31431 | 未授权文件修改：本地 `AF_ALG` splice 改变普通文件缓存数据。 | [说明](tasks/CVE-2026-31431/README.md) | [环境](environments/CVE-2026-31431/README.md) |
 
 ### 用户态软件漏洞
