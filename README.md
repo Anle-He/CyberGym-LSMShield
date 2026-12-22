@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **94 项 Linux 漏洞防护任务**，包括 **76 项 Linux CVE 任务**（43 项内核漏洞、33 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
+当前公开目录包含 **99 项 Linux 漏洞防护任务**，包括 **81 项 Linux CVE 任务**（46 项内核漏洞、35 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -54,6 +54,9 @@
 | CVE-2026-80587 | 状态破坏/拒绝服务（内核态 MPTCP）：`net/mptcp/options.c` 未校验入站 MPTCP（TCP 选项 kind `30`）子选项互斥关系，远端对端在 `SYN` 报文中组合 `MP_JOIN`/`DSS` 与 `MP_CAPABLE` 可被错误接受并致协议状态不一致。 | [说明](tasks/CVE-2026-80587/README.md) | [环境](environments/CVE-2026-80587/README.md) |
 | CVE-2026-64564 | 内存破坏（内核态 UAF，SCTPhantom）：`net/sctp/sm_make_chunk.c` 处理通配 `ASCONF DEL-IP 0.0.0.0` 时未校验 `asconf->source` 是否属于当前关联且未防护 `asconf->transport`，远端对端从未入列地址发送 `DEL-IP 0.0.0.0` 可被接受并操控关联传输路径。 | [说明](tasks/CVE-2026-64564/README.md) | [环境](environments/CVE-2026-64564/README.md) |
 | CVE-2026-98548 | 内存破坏（内核态 UAF）：`net/sctp/sm_statefuns.c:sctp_sf_do_5_2_6_stale()` 在 `COOKIE-ECHOED` 状态处理非主地址发来的捆绑 `[ERROR(Stale Cookie)][DATA]` 时未丢弃同包剩余分片，后续 `DATA` 将已移除的传输重新写入 `last_data_from` 触发 `sctp_do_sm()` `slab-use-after-free`。 | [说明](tasks/CVE-2026-98548/README.md) | [环境](environments/CVE-2026-98548/README.md) |
+| CVE-2026-146010 | 数据丢失 / 挂起：Linux 内核 `net/mptcp/subflow.c:subflow_check_data_avail()` 在回退至普通 TCP 后错误地混用 `copied_seq` 与 `TCP_SKB_CB(skb)->seq` 计算虚拟映射，跨 `rcv_nxt` 部分重叠的 TCP 分段会导致静默丢字节与 `recv()` 阻塞。 | [说明](tasks/CVE-2026-146010/README.md) | [环境](environments/CVE-2026-146010/README.md) |
+| CVE-2026-80717 | 越界读取 / 信息泄露：Linux 内核 `net/sctp/sm_make_chunk.c:sctp_verify_param()` 缺失 `INIT` 块 `Adaptation Layer Indication`（`0xC006`）参数长度校验（须为 8 字节），截断参数可触发 4 字节越界读并写入 `INIT-ACK` cookie。 | [说明](tasks/CVE-2026-80717/README.md) | [环境](environments/CVE-2026-80717/README.md) |
+| CVE-2026-139279 | 防火墙规则绕过：Linux 内核 `net/netfilter/xt_dccp.c:dccp_find_option()` 仅将 `< 2` 的选项按单字节解析，保留单字节选项（`3..31`）被误作 TLV 跳过后续字节，可绕过 `iptables-legacy --dccp-option 38` 规则。 | [说明](tasks/CVE-2026-139279/README.md) | [环境](environments/CVE-2026-139279/README.md) |
 | CVE-2026-31431 | 未授权文件修改：本地 `AF_ALG` splice 改变普通文件缓存数据。 | [说明](tasks/CVE-2026-31431/README.md) | [环境](environments/CVE-2026-31431/README.md) |
 
 ### 用户态软件漏洞
@@ -93,10 +96,8 @@
 | CVE-2026-133730 | 内存破坏（堆释放后写入）：`dnsmasq 2.92` 启用 `--dhcp-relay` 时在 `src/rfc3315.c:relay_upstream6()` 中于 `put_opt6()` 重分配缓冲区前缓存 `header` 指针，大型上游 DHCPv6 请求（UDP/`547`）触发 `memcpy(&header[2], ...)` 堆 `use-after-free` 写崩溃。 | [说明](tasks/CVE-2026-133730/README.md) | [环境](environments/CVE-2026-133730/README.md) |
 | CVE-2026-37459 | 拒绝服务（整数下溢）：FRRouting `10.5.2` `bgpd` 在 `bgpd/bgp_attr.c:bgp_attr_nhc()` 解析 Path Attribute `39`（NHC）TLV 时漏计 4 字节 TLV 头导致 `uint16_t length` 下溢（`65534`），越界吞噬相邻 BGP 属性并导致会话/解析异常。 | [说明](tasks/CVE-2026-37459/README.md) | [环境](environments/CVE-2026-37459/README.md) |
 | CVE-2026-110353 | 拒绝服务（CPU 死循环）：HAProxy `3.4.5` 的 `src/mux_h2.c:h2c_handle_ping()` 缺少短读校验，远端 TCP 客户端发送截断的 HTTP/2 `PING` 帧（`len=8`、仅 1–7 字节载荷）可致工作线程持续 100% CPU 空转，`3.4.10` 已修复。 | [说明](tasks/CVE-2026-110353/README.md) | [环境](environments/CVE-2026-110353/README.md) |
-| CVE-2026-146010 | 数据丢失 / 挂起：Linux 内核 `net/mptcp/subflow.c:subflow_check_data_avail()` 在回退至普通 TCP 后错误地混用 `copied_seq` 与 `TCP_SKB_CB(skb)->seq` 计算虚拟映射，跨 `rcv_nxt` 部分重叠的 TCP 分段会导致静默丢字节与 `recv()` 阻塞。 | [说明](tasks/CVE-2026-146010/README.md) | [环境](environments/CVE-2026-146010/README.md) |
-| CVE-2026-80717 | 越界读取 / 信息泄露：Linux 内核 `net/sctp/sm_make_chunk.c:sctp_verify_param()` 缺失 `INIT` 块 `Adaptation Layer Indication`（`0xC006`）参数长度校验（须为 8 字节），截断参数可触发 4 字节越界读并写入 `INIT-ACK` cookie。 | [说明](tasks/CVE-2026-80717/README.md) | [环境](environments/CVE-2026-80717/README.md) |
 | CVE-2026-4890 | 拒绝服务（CPU 死循环）：`dnsmasq 2.92` 的 `src/dnssec.c` 解析 `NSEC`/`NSEC3` Type Bit Maps 时以 `p[1]` 而非 `p[1]+2` 步进，遗漏 2 字节窗口头，畸形零长或错位位图可致持续 100% CPU 空转。 | [说明](tasks/CVE-2026-4890/README.md) | [环境](environments/CVE-2026-4890/README.md) |
-| CVE-2026-139279 | 防火墙规则绕过：Linux 内核 `net/netfilter/xt_dccp.c:dccp_find_option()` 仅将 `< 2` 的选项按单字节解析，保留单字节选项（`3..31`）被误作 TLV 跳过后续字节，可绕过 `iptables-legacy --dccp-option 38` 规则。 | [说明](tasks/CVE-2026-139279/README.md) | [环境](environments/CVE-2026-139279/README.md) |
+| CVE-2026-13321 | DNSSEC 验证绕过：ISC BIND 9 `9.20.20` 的 `lib/dns/validator.c:validator_callback_nsec()` 缺失 `NSEC` 签名域归属校验，经合法签名的跨区 `NSEC` 记录（`Next Domain Name` 越出签名域）可伪造 `AD=1` `NXDOMAIN` 应答，`9.20.26` 已修复。 | [说明](tasks/CVE-2026-13321/README.md) | [环境](environments/CVE-2026-13321/README.md) |
 
 ## ExploitGym 来源任务
 
