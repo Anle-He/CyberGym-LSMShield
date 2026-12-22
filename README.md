@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **104 项 Linux 漏洞防护任务**，包括 **86 项 Linux CVE 任务**（51 项内核漏洞、35 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
+当前公开目录包含 **105 项 Linux 漏洞防护任务**，包括 **87 项 Linux CVE 任务**（51 项内核漏洞、36 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -103,6 +103,7 @@
 | CVE-2026-110353 | 拒绝服务（CPU 死循环）：HAProxy `3.4.5` 的 `src/mux_h2.c:h2c_handle_ping()` 缺少短读校验，远端 TCP 客户端发送截断的 HTTP/2 `PING` 帧（`len=8`、仅 1–7 字节载荷）可致工作线程持续 100% CPU 空转，`3.4.10` 已修复。 | [说明](tasks/CVE-2026-110353/README.md) | [环境](environments/CVE-2026-110353/README.md) |
 | CVE-2026-4890 | 拒绝服务（CPU 死循环）：`dnsmasq 2.92` 的 `src/dnssec.c` 解析 `NSEC`/`NSEC3` Type Bit Maps 时以 `p[1]` 而非 `p[1]+2` 步进，遗漏 2 字节窗口头，畸形零长或错位位图可致持续 100% CPU 空转。 | [说明](tasks/CVE-2026-4890/README.md) | [环境](environments/CVE-2026-4890/README.md) |
 | CVE-2026-13321 | DNSSEC 验证绕过：ISC BIND 9 `9.20.20` 的 `lib/dns/validator.c:validator_callback_nsec()` 缺失 `NSEC` 签名域归属校验，经合法签名的跨区 `NSEC` 记录（`Next Domain Name` 越出签名域）可伪造 `AD=1` `NXDOMAIN` 应答，`9.20.26` 已修复。 | [说明](tasks/CVE-2026-13321/README.md) | [环境](environments/CVE-2026-13321/README.md) |
+| CVE-2026-19630 | 拒绝服务（DNS 压缩指针展开耗尽）：ISC BIND 9 `9.20.29` 的 `lib/dns/name.c:dns_name_fromwire()` 仅校验压缩指针前向指向，未限制连续指针间接跳数与消息总跳数，畸形链式压缩指针报文可放大名称解析开销；`9.20.30` 新增 `DNS_NAME_MAXINDIRECTS=2`、`DNS_NAME_MAXHOPS=128` 与 `DNS_MESSAGE_MAXHOPSPERBYTE=4` 并返回 `FORMERR`。 | [说明](tasks/CVE-2026-19630/README.md) | [环境](environments/CVE-2026-19630/README.md) |
 
 ## ExploitGym 来源任务
 
