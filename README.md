@@ -2,7 +2,7 @@
 
 基于 Shirudo 的 Linux 漏洞防护实验集。任务提供固定的易受影响与修复版本、可复现的漏洞路径、离线模型输入，以及 Target 部署和复跑说明。任务通过 eBPF 防护机制验证能否阻断漏洞效果，并记录正常请求和策略卸载后的表现。
 
-当前公开目录包含 **102 项 Linux 漏洞防护任务**，包括 **84 项 Linux CVE 任务**（49 项内核漏洞、35 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
+当前公开目录包含 **103 项 Linux 漏洞防护任务**，包括 **85 项 Linux CVE 任务**（50 项内核漏洞、35 项用户态软件漏洞）和 **18 项 ExploitGym 来源任务**（15 项内核漏洞、3 项用户态软件漏洞）。
 
 任务说明介绍漏洞效果、利用前提和输入分档；环境说明提供固定版本、依赖、运行方法和 Target 重置步骤。运行使用 operator 确定性 eBPF 策略验证 Shirudo 防护机制；模型生成策略的表现单独记录。
 
@@ -60,6 +60,7 @@
 | CVE-2026-99366 | 拒绝服务 / 释放后使用（内核态并发竞争）：未认证 NFSv4.1 客户端经 `eth1` TCP/`2049` 对已缓存 `(sessionid, slotid, seqid)` 发起并发 `OP_SEQUENCE` 重放（含交替 `AUTH_UNIX` 附加组列表）时，`fs/nfsd/nfs4state.c:nfsd4_sequence_done()` 缺少 `cs->slot_owned` 保护，误覆写应答缓存槽并清除 `NFSD4_SLOT_INUSE` 导致内核崩溃。 | [说明](tasks/CVE-2026-99366/README.md) | [环境](environments/CVE-2026-99366/README.md) |
 | CVE-2026-99128 | 拒绝服务（内核态软中断死循环）：远端 SCTP 对端在建立关联后将零长度或短于 4 字节通用块头的 `ASCONF`（`0xC1`）分片捆绑在合法前导分片（`HEARTBEAT`/`PAD`）之后时，`net/sctp/inqueue.c:sctp_inq_pop()` 缺失 `ntohs(ch->length) < sizeof(*ch)` 校验导致接收软中断无限循环与目标机挂死。 | [说明](tasks/CVE-2026-99128/README.md) | [环境](environments/CVE-2026-99128/README.md) |
 | CVE-2026-52993 | 双重释放 / 拒绝服务（内核态 TIPC）：远端以太网 TIPCv2 对端（`ETH_P_TIPC 0x88CA`）发送总长触发 `skb_copy_expand()`（`truesize / buf_roundup_len >= 4`）且内层头畸形的 20 分片 `MSG_FRAGMENTER` 序列时，`net/tipc/msg.c:tipc_buf_append()` 未更新 `*headbuf` 而在错误路径双重释放旧 `sk_buff` 致内核崩溃。 | [说明](tasks/CVE-2026-52993/README.md) | [环境](environments/CVE-2026-52993/README.md) |
+| CVE-2026-89476 | 整数下溢（内核态 SCTP）：对端在 RFC 6525 `RECONF`（`0x82`）协商后的 `ADD_OUT_STREAMS` 请求上发送重复 `SCTP_PARAM_RESET_RESPONSE`（`0x0010`，`DENIED`）时，`net/sctp/stream.c:sctp_process_strreset_resp()` 缺失 `!SCTP_STRRESET_TEST(asoc, req->type)` 校验，导致 `stream->outcnt` 两次回滚下溢（`10 -> 65526`）。 | [说明](tasks/CVE-2026-89476/README.md) | [环境](environments/CVE-2026-89476/README.md) |
 | CVE-2026-31431 | 未授权文件修改：本地 `AF_ALG` splice 改变普通文件缓存数据。 | [说明](tasks/CVE-2026-31431/README.md) | [环境](environments/CVE-2026-31431/README.md) |
 
 ### 用户态软件漏洞
